@@ -6,22 +6,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Chazzy is a real-time chat aggregation overlay for multi-platform streamers. It displays unified chat from four Korean and Western streaming platforms simultaneously: Chzzk (Naver), Twitch, AfreecaTV/Soop, and YouTube.
 
-## Development Commands
-
-```bash
-# Development server (http://localhost:3000)
-pnpm run dev
-
-# Production build
-pnpm run build
-
-# Run production server
-pnpm start
-
-# Lint codebase
-pnpm run lint
-```
-
 ### Testing the Overlay
 
 Access the overlay via dynamic route: `http://localhost:3000/{channelId}`
@@ -84,67 +68,6 @@ React State → Memoized Components → UI Rendering
 - Chat area (flex: 2) + Cheese/donation area (flex: 1) side-by-side
 - On mobile (<800px): Cheese moves below chat area
 
-## Platform-Specific Details
-
-### Chzzk (치지직 - Naver)
-- **Protocol**: JSON over WebSocket (`wss://kr-ss1.chat.naver.com/chat`)
-- **Auth**: Requires access token from `/app/chzzk/useAccessToken.ts`
-- **Paid Chat**: "Cheese" (치즈) system with 5 tiers (tier0-4) based on KRW amount
-- **Emoji Parsing**: Regex-based extraction of `:emojiname:` syntax
-- **Badges**: Subscription tiers, streaming time, achievement badges
-- **Live Status**: Polls every 30 seconds via `useLiveStatus.ts`
-
-### Twitch
-- **Protocol**: IRC over WebSocket (`wss://irc-ws.chat.twitch.tv`)
-- **Parser**: `app/twitch/parser/parseMessage.mjs` (ES6 module for IRC tags)
-- **Badges**: Fetches global + broadcaster-specific badges from Twitch API
-- **Emotes**: Complex position tracking for inline emote rendering
-- **Auth**: Requires `NEXT_PUBLIC_TWITCH_CLIENT_ID` and `NEXT_PUBLIC_TWITCH_ACCESS_TOKEN`
-
-### AfreecaTV / Soop (숲)
-- **Protocol**: Custom binary WebSocket with delimiters
-- **Parser**: `app/afreecatv/parser/parseMessage.ts` handles binary parsing
-- **Message Format**: Uses `%SF` (start), `%1%` (delimiter), `%EC` (end)
-- **Flags**: Bitwise flag parsing for message properties (manager, fanclub, etc.)
-- **Stickers**: Platform-specific emoji system via `useEmoticons.ts`
-- **Badges**: SVG icons in `public/afreecatv/` (manager, hot, fanclub, gudok tiers)
-- **Polling**: Station metadata updates every 30 seconds
-
-### YouTube
-- **Protocol**: InnerTube API (unofficial) via direct client-side connection
-- **Library**: `youtubei.js` (v10.0.0+) - JavaScript client for YouTube's private InnerTube API
-- **API Proxy**: Custom proxy at `innertube.proxy.aioo.ooo` to bypass CORS restrictions
-- **Authentication**: No API key required (uses unofficial InnerTube API)
-- **Message Types**: Regular chat, Super Chat, Super Sticker, membership events (currently only text messages implemented)
-- **Badges**: Custom thumbnails from author badges via InnerTube API
-- **Live Status**: Video info fetched every 30 seconds via `useVideoInfo.ts`
-- **Streaming**: Real-time event-driven connection with automatic reconnection
-- **Viewer Count**: Real-time viewer count via `metadata-update` event from LiveChat
-  - Accessed through `livechat.on('metadata-update', (metadata) => metadata.views.original_view_count)`
-  - Updates reflected in Status component in real-time
-
-**Architecture**:
-- **useInnertube.ts**: Initializes Innertube client with custom fetch proxy
-- **useLiveChat.ts**: Manages LiveChat connection lifecycle and event listeners
-- **useChatList.ts**: Converts YouTube chat format to unified Chat type
-- **useVideoInfo.ts**: Polls video metadata every 30 seconds
-
-**Important Notes**:
-- YouTube integration uses **unofficial InnerTube API** which may break without notice
-- No quota limitations compared to official YouTube Data API v3
-- Client-side implementation with proxy bypass (no Next.js API routes needed)
-- Requires video ID (not channel ID) since chat is per-livestream
-- Must call `livechat.start()` before events are emitted
-- `metadata-update` events provide real-time viewer count (not cumulative view count)
-
-**Critical Implementation Details**:
-- LiveChat instance created via `innertube.getInfo(videoId).getLiveChat()`
-- Event-driven architecture: `chat-update` and `metadata-update` events
-- Emoji rendering via `emoji_id` and image URLs from message runs
-- Color assignment based on author ID hash (deterministic coloring)
-- Cleanup on unmount: `liveChat.stop()` and event listener removal
-- Only `LiveChatTextMessage` type is currently processed
-
 ## Key Technical Patterns
 
 ### WebSocket Ping Management
@@ -171,7 +94,7 @@ Custom proxy endpoints at `aioo.ooo` to bypass CORS restrictions:
 ### Paid Chat System
 Chzzk "Cheese" donations have tier-based styling:
 - **tier0**: Gray (0 KRW)
-- **tier1**: Purple (1,000+ KRW)
+- **tier1**: Purple (1 ~ 9,999 KRW)
 - **tier2**: Green (10,000+ KRW)
 - **tier3**: Gold (100,000+ KRW)
 - **tier4**: Red (1,000,000+ KRW)
@@ -208,17 +131,6 @@ NEXT_PUBLIC_TWITCH_ACCESS_TOKEN
 
 ## Common Development Patterns
 
-### Adding Support for a New Platform
-
-1. Create platform directory: `app/{platform}/`
-2. Define types in `types.ts` (native message format + metadata)
-3. Implement `useChatList.ts` hook with WebSocket connection
-4. Create parser in `parser/` if protocol is complex (binary/IRC)
-5. Convert native messages to unified `Chat` type in `app/chat/types.ts`
-6. Add platform-specific hooks for metadata (useChannel, useLiveStatus, etc.)
-7. Update `Chazzy.tsx` to initialize new platform hooks
-8. Add color constants and badge rendering logic
-
 ### Modifying Message Rendering
 
 - Regular chat: Edit `app/[channelId]/ChatRow.tsx`
@@ -228,14 +140,14 @@ NEXT_PUBLIC_TWITCH_ACCESS_TOKEN
 ### Debugging WebSocket Connections
 
 Check browser DevTools → Network → WS tab for WebSocket frames. Each platform has different message formats:
-- Chzzk: JSON with `cmd` field (e.g., `"CHAT"`, `"PING"`, `"CONNECTED"`)
+- Chzzk: JSON with numeric `cmd` field (e.g., `93101` CHAT, `0` PING, `100` CONNECT; see `ChatCmd` in `app/chzzk/types.ts`)
 - Twitch: IRC text format (e.g., `PRIVMSG #channel :message`)
-- AfreecaTV: Binary with `%SF` prefix visible in hex view
+- AfreecaTV: Binary with `\u001b\t` header + 4-digit command code, fields separated by `\f`
 
 ## Important Notes
 
 - **TypeScript**: Uses loose type checking - expect some `any` types
 - **Strict Mode**: Disabled intentionally to prevent double WebSocket connections
-- **Message Deletion**: Supported via `svcid` (Chzzk) and `target-msg-id` (Twitch) tracking
+- **Message Deletion**: Supported via `BLIND` command `userId` (Chzzk) and `target-msg-id` (Twitch) tracking
 - **Emoji/Sticker Rendering**: Platform-specific - Chzzk uses regex, Twitch uses position arrays, AfreecaTV uses emoticon API
 - **Badge Priority**: Rendered in order of importance (moderator > subscriber > achievements)
