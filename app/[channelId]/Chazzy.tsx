@@ -66,10 +66,11 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
 
   const handleClearChzzkMessage = useCallback((clearMessage: ClearMessage) => {
     setChatList((prevChatList) => {
-      const findFn = ({ userId }: Chat) =>
-        clearMessage.type === 'message'
+      const findFn = ({ chatSourceUid, userId }: Chat) =>
+        chatSourceUid === clearMessage.chatSourceUid &&
+        (clearMessage.type === 'message'
           ? clearMessage.method.type === 'chzzk' && clearMessage.method.userId === userId
-          : false;
+          : false);
       const lastIndexOnPendingChatList = pendingChzzkChatListRef.current.findLastIndex(findFn);
       const lastChatOnPendingChatList = pendingChzzkChatListRef.current[lastIndexOnPendingChatList];
       const lastIndexOnChatList = prevChatList.findLastIndex(findFn);
@@ -107,10 +108,11 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
   }, []);
 
   const handleClearTwitchMessage = useCallback((clearMessage: ClearMessage) => {
-    const findFn = ({ uid, userId }: Chat) =>
-      clearMessage.type === 'message'
+    const findFn = ({ chatSourceUid, uid, userId }: Chat) =>
+      chatSourceUid === clearMessage.chatSourceUid &&
+      (clearMessage.type === 'message'
         ? clearMessage.method.type === 'twitch' && clearMessage.method.uid === uid
-        : clearMessage.userId === userId;
+        : clearMessage.userId === userId);
     setChatList((prevChatList) => {
       let isChanged = false;
       const newChatList = prevChatList.map((chat): Chat => {

@@ -219,6 +219,7 @@ export default function useChatList(
             () =>
               onClearMessage?.({
                 type: 'message',
+                chatSourceUid,
                 method: {
                   type: 'chzzk',
                   userId: json['bdy'].userId,
@@ -239,7 +240,7 @@ export default function useChatList(
       worker.terminate();
       ws.close();
     };
-  }, [accessToken, chatChannelId, convertChat]);
+  }, [accessToken, chatChannelId, chatSourceUid, convertChat]);
 
   useEffect(() => {
     isRefreshingRef.current = true;
