@@ -10,6 +10,7 @@ import ChzzkChatSource from '../chzzk/ChzzkChatSource';
 import TwitchChatSource from '../twitch/TwitchChatSource';
 import createUid from '../utils/createUid';
 import YoutubeChatSource from '../youtube/YoutubeChatSource';
+import AddChannelButton from './AddChannelButton';
 import ChatRow from './ChatRow';
 import ChazzyMenu from './ChazzyMenu';
 import CheeseChatRow from './CheeseChatRow';
@@ -23,7 +24,7 @@ export interface ChazzyProps {
 export default function Chazzy(props: ChazzyProps): ReactElement {
   const { initialChatSources } = props;
 
-  const [chatSources] = useState<ChatSource[]>(() =>
+  const [chatSources, setChatSources] = useState<ChatSource[]>(() =>
     initialChatSources
       .reduce<Omit<ChatSource, 'uid'>[]>(appendChatSource, [])
       .map((chatSource) => ({ ...chatSource, uid: createUid() })),
@@ -77,6 +78,11 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
     () => ({ register, unregister, setChatList }),
     [register, unregister, setChatList],
   );
+
+  const handleAddChatSource = useCallback((chatSource: Omit<ChatSource, 'uid'>) => {
+    const uid = createUid();
+    setChatSources((prev) => appendChatSource(prev, { ...chatSource, uid }));
+  }, []);
 
   const hasChzzkChatSource = chatSources.some(({ platform }) => platform === 'chzzk');
 
@@ -158,18 +164,22 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
           )}
         </div>
         <div id="status-container">
-          {chatSources.map((chatSource) => {
-            switch (chatSource.platform) {
-              case 'chzzk':
-                return <ChzzkChatSource key={chatSource.uid} chatSource={chatSource} />;
-              case 'twitch':
-                return <TwitchChatSource key={chatSource.uid} chatSource={chatSource} />;
-              case 'afreecatv':
-                return <AfreecatvChatSource key={chatSource.uid} chatSource={chatSource} />;
-              case 'youtube':
-                return <YoutubeChatSource key={chatSource.uid} chatSource={chatSource} />;
-            }
-          })}
+          <div className="status-list">
+            {chatSources.map((chatSource) => {
+              switch (chatSource.platform) {
+                case 'chzzk':
+                  return <ChzzkChatSource key={chatSource.uid} chatSource={chatSource} />;
+                case 'twitch':
+                  return <TwitchChatSource key={chatSource.uid} chatSource={chatSource} />;
+                case 'afreecatv':
+                  return <AfreecatvChatSource key={chatSource.uid} chatSource={chatSource} />;
+                case 'youtube':
+                  return <YoutubeChatSource key={chatSource.uid} chatSource={chatSource} />;
+              }
+            })}
+            <AddChannelButton chatSources={chatSources} onAddChatSource={handleAddChatSource} />
+          </div>
+          <div className="divider" />
           <ChazzyMenu />
         </div>
       </div>
