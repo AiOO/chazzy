@@ -1,5 +1,4 @@
-onlyBuiltDependencies:
-  - '@sentry/cli'
-
+allowBuilds:
+  '@sentry/cli': true
 packages:
   - .
