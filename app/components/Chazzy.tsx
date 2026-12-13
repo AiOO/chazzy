@@ -3,6 +3,7 @@
 import { CSSProperties, ReactElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import AfreecatvChatSource from '../afreecatv/AfreecatvChatSource';
 import { ChatSourceListRefs, ChatSourceRegistry, ChatSourceRegistryContext } from '../chat/ChatSourceRegistry';
+import { appendChatSource } from '../chat/chatSources';
 import { ChatSource } from '../chat/types';
 import useMergedList from '../chat/useMergedList';
 import ChzzkChatSource from '../chzzk/ChzzkChatSource';
@@ -23,7 +24,9 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
   const { initialChatSources } = props;
 
   const [chatSources] = useState<ChatSource[]>(() =>
-    initialChatSources.map((chatSource) => ({ ...chatSource, uid: createUid() })),
+    initialChatSources
+      .reduce<Omit<ChatSource, 'uid'>[]>(appendChatSource, [])
+      .map((chatSource) => ({ ...chatSource, uid: createUid() })),
   );
 
   const isChatAutoScrollEnabledRef = useRef<boolean>(true);
