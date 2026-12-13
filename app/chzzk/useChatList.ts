@@ -4,6 +4,7 @@ import { Chat, CheeseChat, ClearMessage, MessagePart, TextMessagePart } from '..
 import { nicknameColors } from './constants';
 import { Chat as ChzzkChat, ChatCmd, Extras, Message, MessageTypeCode, Profile } from './types';
 import useAccessToken from '@/app/chzzk/useAccessToken';
+import createUid from '@/app/utils/createUid';
 
 const INTERNAL_MAX_LENGTH = 10000;
 
@@ -53,7 +54,7 @@ export default function useChatList(
 
     return {
       chat: {
-        uid: Math.random().toString(36).substring(2, 12),
+        uid: createUid(),
         time: chzzkChat.msgTime,
         userId: profile.userIdHash,
         nickname,
