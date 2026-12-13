@@ -58,11 +58,13 @@ interface ClearYoutubeMessageMethod {
 
 interface ClearSpecificMessage {
   type: 'message';
+  chatSourceUid: string;
   method: ClearByChzzkMessageMethod | ClearTwitchMessageMethod | ClearYoutubeMessageMethod;
 }
 
 interface ClearUserMessages {
   type: 'user';
+  chatSourceUid: string;
   userId: string;
 }
 

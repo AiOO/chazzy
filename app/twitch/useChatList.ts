@@ -212,6 +212,7 @@ export default function useChatList(
             if (parsedMessage.tags['target-user-id'] == null) break;
             onClearMessage?.({
               type: 'user',
+              chatSourceUid,
               userId: parsedMessage.tags['target-user-id'],
             });
             break;
@@ -219,6 +220,7 @@ export default function useChatList(
             if (parsedMessage.tags['target-msg-id'] == null) break;
             onClearMessage?.({
               type: 'message',
+              chatSourceUid,
               method: {
                 type: 'twitch',
                 uid: parsedMessage.tags['target-msg-id'],
@@ -246,7 +248,7 @@ export default function useChatList(
       worker.terminate();
       ws.close();
     };
-  }, [channelId, convertChat, onClearMessage]);
+  }, [channelId, chatSourceUid, convertChat, onClearMessage]);
 
   useEffect(() => {
     isRefreshingRef.current = true;
