@@ -1,4 +1,4 @@
-import { memo, ReactElement } from 'react';
+import { memo, ReactElement, useCallback } from 'react';
 import Status from '@/app/components/Status';
 import { useRegisterChatSource } from '@/app/chat/ChatSourceRegistry';
 import { ChatSource } from '@/app/chat/types';
@@ -6,8 +6,14 @@ import useChannel from './useChannel';
 import useChatList from './useChatList';
 import useStation from './useStation';
 
-function AfreecatvChatSource({ chatSource }: { chatSource: ChatSource }): ReactElement | null {
+interface Props {
+  chatSource: ChatSource;
+  onRemove: (chatSourceUid: string) => void;
+}
+
+function AfreecatvChatSource({ chatSource, onRemove }: Props): ReactElement | null {
   const { uid, channelId } = chatSource;
+  const handleRemove = useCallback(() => onRemove(uid), [onRemove, uid]);
 
   const { station } = useStation(channelId);
   const { channel } = useChannel(channelId, station?.broad != null ? `${station?.broad.broad_no}` : undefined);
@@ -27,6 +33,7 @@ function AfreecatvChatSource({ chatSource }: { chatSource: ChatSource }): ReactE
         channelImageUrl={station.profile_image}
         concurrentUserCount={station.broad?.current_sum_viewer}
         liveCategoryValue={station.broad?.broad_title}
+        onRemove={handleRemove}
         isLive={station.broad != null}
       />
       <div className="divider" />

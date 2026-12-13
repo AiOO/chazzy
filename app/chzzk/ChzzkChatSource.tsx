@@ -8,8 +8,14 @@ import useLiveStatus from './useLiveStatus';
 
 const DELETION_REASON = '클린봇이 부적절한 표현을 감지했습니다.';
 
-function ChzzkChatSource({ chatSource }: { chatSource: ChatSource }): ReactElement | null {
+interface Props {
+  chatSource: ChatSource;
+  onRemove: (chatSourceUid: string) => void;
+}
+
+function ChzzkChatSource({ chatSource, onRemove }: Props): ReactElement | null {
   const { uid, channelId } = chatSource;
+  const handleRemove = useCallback(() => onRemove(uid), [onRemove, uid]);
   const { setChatList } = useChatSourceRegistry();
 
   const { channel } = useChannel(channelId);
@@ -83,6 +89,7 @@ function ChzzkChatSource({ chatSource }: { chatSource: ChatSource }): ReactEleme
         }
         concurrentUserCount={liveStatus?.concurrentUserCount}
         liveCategoryValue={liveStatus?.liveCategoryValue}
+        onRemove={handleRemove}
         isLive={liveStatus?.status === 'OPEN'}
       />
       <div className="divider" />

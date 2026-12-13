@@ -1,12 +1,18 @@
-import { memo, ReactElement } from 'react';
+import { memo, ReactElement, useCallback } from 'react';
 import Status from '@/app/components/Status';
 import { useRegisterChatSource } from '@/app/chat/ChatSourceRegistry';
 import { ChatSource } from '@/app/chat/types';
 import useChatList from './useChatList';
 import useVideoInfo from './useVideoInfo';
 
-function YoutubeChatSource({ chatSource }: { chatSource: ChatSource }): ReactElement | null {
+interface Props {
+  chatSource: ChatSource;
+  onRemove: (chatSourceUid: string) => void;
+}
+
+function YoutubeChatSource({ chatSource, onRemove }: Props): ReactElement | null {
   const { uid, channelId: videoId } = chatSource;
+  const handleRemove = useCallback(() => onRemove(uid), [onRemove, uid]);
 
   const { videoInfo } = useVideoInfo(videoId);
 
@@ -25,6 +31,7 @@ function YoutubeChatSource({ chatSource }: { chatSource: ChatSource }): ReactEle
         channelImageUrl={videoInfo.thumbnailUrl}
         concurrentUserCount={viewerCount ?? videoInfo.viewerCount}
         liveCategoryValue={videoInfo.title}
+        onRemove={handleRemove}
         isLive={videoInfo.isLive}
       />
       <div className="divider" />

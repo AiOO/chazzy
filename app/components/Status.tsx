@@ -1,5 +1,6 @@
 import { memo, ReactElement, useMemo } from 'react';
 import { Platform } from '@/app/chat/types';
+import CloseIcon from './CloseIcon';
 
 interface Props {
   provider: Platform;
@@ -8,10 +9,11 @@ interface Props {
   liveCategoryValue?: string;
   concurrentUserCount?: number;
   isLive?: boolean;
+  onRemove?: () => void;
 }
 
 function Status(props: Props): ReactElement {
-  const { provider, channelName, channelImageUrl, liveCategoryValue, concurrentUserCount, isLive } = props;
+  const { provider, channelName, channelImageUrl, liveCategoryValue, concurrentUserCount, isLive, onRemove } = props;
 
   const ringColor = useMemo(() => {
     switch (provider) {
@@ -52,6 +54,11 @@ function Status(props: Props): ReactElement {
           <div />
           {concurrentUserCount.toLocaleString('ko-KR')}
         </div>
+      )}
+      {onRemove != null && (
+        <button type="button" className="remove" aria-label={`${channelName} 채널 제거`} onClick={onRemove}>
+          <CloseIcon />
+        </button>
       )}
     </div>
   );

@@ -84,6 +84,11 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
     setChatSources((prev) => appendChatSource(prev, { ...chatSource, uid }));
   }, []);
 
+  const handleRemoveChatSource = useCallback((chatSourceUid: string) => {
+    // 이미 표시된 채팅은 남겨두고, 대기 중인 채팅은 출처 등록 해제와 함께 버린다.
+    setChatSources((prev) => prev.filter(({ uid }) => uid !== chatSourceUid));
+  }, []);
+
   const hasChzzkChatSource = chatSources.some(({ platform }) => platform === 'chzzk');
 
   useEffect(() => {
@@ -168,13 +173,25 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
             {chatSources.map((chatSource) => {
               switch (chatSource.platform) {
                 case 'chzzk':
-                  return <ChzzkChatSource key={chatSource.uid} chatSource={chatSource} />;
+                  return (
+                    <ChzzkChatSource key={chatSource.uid} chatSource={chatSource} onRemove={handleRemoveChatSource} />
+                  );
                 case 'twitch':
-                  return <TwitchChatSource key={chatSource.uid} chatSource={chatSource} />;
+                  return (
+                    <TwitchChatSource key={chatSource.uid} chatSource={chatSource} onRemove={handleRemoveChatSource} />
+                  );
                 case 'afreecatv':
-                  return <AfreecatvChatSource key={chatSource.uid} chatSource={chatSource} />;
+                  return (
+                    <AfreecatvChatSource
+                      key={chatSource.uid}
+                      chatSource={chatSource}
+                      onRemove={handleRemoveChatSource}
+                    />
+                  );
                 case 'youtube':
-                  return <YoutubeChatSource key={chatSource.uid} chatSource={chatSource} />;
+                  return (
+                    <YoutubeChatSource key={chatSource.uid} chatSource={chatSource} onRemove={handleRemoveChatSource} />
+                  );
               }
             })}
             <AddChannelButton chatSources={chatSources} onAddChatSource={handleAddChatSource} />

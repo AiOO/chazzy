@@ -245,6 +245,30 @@ div#status-container div.status {
   max-width: 240px;
 }
 
+div#status-container div.status > button.remove {
+  display: none;
+  flex: none;
+  margin-left: 4px;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: white;
+  cursor: pointer;
+}
+
+div#status-container div.status:hover > button.remove {
+  display: flex;
+}
+
+div#status-container div.status > button.remove:hover {
+  background-color: rgba(255, 255, 255, 0.125);
+}
+
 div#status-container > div.status-list {
   flex: 1;
   display: flex;
@@ -252,6 +276,7 @@ div#status-container > div.status-list {
   gap: 8px;
   min-width: 0;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: thin;
 }
 
@@ -364,25 +389,26 @@ div#menu-button > button > svg {
 
 div.add-channel-button {
   flex: none;
-  height: 40px;
+  display: flex;
 }
 
 div.add-channel-button > button {
-  height: 100%;
-  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
   border: none;
+  border-radius: 50%;
+  background: none;
   color: white;
   cursor: pointer;
-  padding: 0 8px;
 }
 
 div.add-channel-button > button:hover,
 div.add-channel-button > button.active {
   background-color: rgba(255, 255, 255, 0.125);
-}
-
-div.add-channel-button > button > svg {
-  padding: 8px 0;
 }
 
 div#add-channel-container {

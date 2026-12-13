@@ -8,8 +8,14 @@ import useUser from './useUser';
 
 const DELETION_REASON = '매니저에 의해 메시지가 삭제됨';
 
-function TwitchChatSource({ chatSource }: { chatSource: ChatSource }): ReactElement | null {
+interface Props {
+  chatSource: ChatSource;
+  onRemove: (chatSourceUid: string) => void;
+}
+
+function TwitchChatSource({ chatSource, onRemove }: Props): ReactElement | null {
   const { uid, channelId } = chatSource;
+  const handleRemove = useCallback(() => onRemove(uid), [onRemove, uid]);
   const { setChatList } = useChatSourceRegistry();
 
   const { user } = useUser(channelId);
@@ -65,6 +71,7 @@ function TwitchChatSource({ chatSource }: { chatSource: ChatSource }): ReactElem
         channelImageUrl={user.profile_image_url}
         concurrentUserCount={stream?.viewer_count}
         liveCategoryValue={stream?.game_name}
+        onRemove={handleRemove}
         isLive={stream != null}
       />
       <div className="divider" />
