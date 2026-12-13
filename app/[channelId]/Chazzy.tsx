@@ -4,6 +4,7 @@ import { CSSProperties, ReactElement, useCallback, useEffect, useLayoutEffect, u
 import useAfreecatvStation from '../afreecatv/useStation';
 import useAfreecatvChatList from '../afreecatv/useChatList';
 import useAfreecatvChannel from '../afreecatv/useChannel';
+import { OpenChannel, Platform } from '../channels/types';
 import { Chat, ClearMessage } from '../chat/types';
 import useMergedList from '../chat/useMergedList';
 import useChzzkChatList from '../chzzk/useChatList';
@@ -22,14 +23,20 @@ import Status from './Status';
 import './styles.css';
 
 export interface ChazzyProps {
-  afreecatvChannelId: string | undefined;
-  chzzkChannelId: string | undefined;
-  twitchChannelId: string | undefined;
-  youtubeVideoId: string | undefined;
+  initialChannels: OpenChannel[];
 }
 
 export default function Chazzy(props: ChazzyProps): ReactElement {
-  const { afreecatvChannelId, chzzkChannelId, twitchChannelId, youtubeVideoId } = props;
+  const { initialChannels } = props;
+
+  const [channels] = useState<OpenChannel[]>(initialChannels);
+
+  // TODO: 아직은 플랫폼당 첫 번째 채널만 사용한다.
+  const findChannelId = (platform: Platform) => channels.find((channel) => channel.platform === platform)?.id;
+  const chzzkChannelId = findChannelId('chzzk');
+  const twitchChannelId = findChannelId('twitch');
+  const afreecatvChannelId = findChannelId('afreecatv');
+  const youtubeVideoId = findChannelId('youtube');
 
   const isChatAutoScrollEnabledRef = useRef<boolean>(true);
   const chatScrollRef = useRef<HTMLDivElement>(null);

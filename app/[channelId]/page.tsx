@@ -1,18 +1,22 @@
 import { ReactElement } from 'react';
+import { OpenChannel, Platform } from '../channels/types';
 import Chazzy from './Chazzy';
 
 export const dynamic = 'force-dynamic';
 
-export default function ChazzyPage({ params: { channelId } }: { params: { channelId: string } }): ReactElement {
+function parseLegacyChannelPath(channelId: string): OpenChannel[] {
   const [chzzkChannelId, twitchChannelId, afreecatvChannelId, ...youtubeVideoIdPieces] = channelId.split('-');
   const youtubeVideoId = youtubeVideoIdPieces.join('-');
 
-  return (
-    <Chazzy
-      afreecatvChannelId={afreecatvChannelId !== '' ? afreecatvChannelId : undefined}
-      chzzkChannelId={chzzkChannelId !== '' ? chzzkChannelId : undefined}
-      twitchChannelId={twitchChannelId !== '' ? twitchChannelId : undefined}
-      youtubeVideoId={youtubeVideoId !== '' ? youtubeVideoId : undefined}
-    />
-  );
+  const ids: [Platform, string | undefined][] = [
+    ['chzzk', chzzkChannelId],
+    ['twitch', twitchChannelId],
+    ['afreecatv', afreecatvChannelId],
+    ['youtube', youtubeVideoId],
+  ];
+  return ids.filter(([, id]) => id).map(([platform, id]) => ({ platform, id }));
+}
+
+export default function ChazzyPage({ params: { channelId } }: { params: { channelId: string } }): ReactElement {
+  return <Chazzy initialChannels={parseLegacyChannelPath(channelId)} />;
 }
