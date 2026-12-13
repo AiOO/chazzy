@@ -35,7 +35,7 @@ function parseFlag(flag: string) {
   };
 }
 
-export default function useChatList(chatSourceUid: string | undefined, channel: Channel | undefined) {
+export default function useChatList(chatSourceUid: string, channel: Channel | undefined) {
   const { CHDOMAIN, CHATNO, FTK, BJID, CHPT, BNO, PCON_OBJECT } = channel ?? {};
 
   const isRefreshingRef = useRef<boolean>(false);

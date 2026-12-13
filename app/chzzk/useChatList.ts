@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { captureException, setContext } from '@sentry/nextjs';
-import { Chat, CheeseChat, ClearMessage, MessagePart, TextMessagePart } from '../chat/types';
+import { Chat, PaidChat, ClearMessage, MessagePart, TextMessagePart } from '../chat/types';
 import { nicknameColors } from './constants';
 import { Chat as ChzzkChat, ChatCmd, Extras, Message, MessageTypeCode, Profile } from './types';
 import useAccessToken from '@/app/chzzk/useAccessToken';
@@ -18,14 +18,14 @@ function splitWithSpace(message: string): TextMessagePart[] {
 }
 
 export default function useChatList(
-  chatSourceUid: string | undefined,
+  chatSourceUid: string,
   chatChannelId: string | undefined,
   onClearMessage?: (clearMessage: ClearMessage) => void,
 ) {
   const isUnloadingRef = useRef<boolean>(false);
   const isRefreshingRef = useRef<boolean>(false);
   const pendingChatListRef = useRef<Chat[]>([]);
-  const pendingCheeseChatListRef = useRef<CheeseChat[]>([]);
+  const pendingPaidChatListRef = useRef<PaidChat[]>([]);
   const [webSocketBuster, setWebSocketBuster] = useState<number>(0);
 
   const { accessToken: accessToken } = useAccessToken(chatChannelId);
@@ -201,14 +201,14 @@ export default function useChatList(
 
             pendingChatListRef.current = [...pendingChatListRef.current, ...chatList].slice(-1 * INTERNAL_MAX_LENGTH);
 
-            const cheeseChatList: CheeseChat[] = chats
+            const cheeseChatList: PaidChat[] = chats
               .filter(({ payAmount }) => payAmount != null)
               .map(({ chat, payAmount }) => ({
                 ...chat,
                 payAmount,
               }));
 
-            pendingCheeseChatListRef.current = [...pendingCheeseChatListRef.current, ...cheeseChatList].slice(
+            pendingPaidChatListRef.current = [...pendingPaidChatListRef.current, ...cheeseChatList].slice(
               -1 * INTERNAL_MAX_LENGTH,
             );
           }
@@ -253,5 +253,5 @@ export default function useChatList(
     };
   }, []);
 
-  return { pendingChatListRef, pendingCheeseChatListRef };
+  return { pendingChatListRef, pendingPaidChatListRef };
 }

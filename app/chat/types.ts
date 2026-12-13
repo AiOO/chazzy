@@ -43,7 +43,7 @@ export interface Chat {
   deletionReason?: string;
 }
 
-export interface CheeseChat extends Chat {
+export interface PaidChat extends Chat {
   payAmount: number;
 }
 

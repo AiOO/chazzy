@@ -1,9 +1,9 @@
 import { Fragment, memo } from 'react';
 import urlRegexSafe from 'url-regex-safe';
-import { CheeseChat } from '../chat/types';
+import { PaidChat } from '../chat/types';
 import CheeseIcon from './CheeseIcon';
 
-function CheeseChatRow(props: CheeseChat) {
+function CheeseChatRow(props: PaidChat) {
   const { time, nickname, badges, emojis, message, payAmount } = props;
   const timestamp = (() => {
     const date = new Date(time);

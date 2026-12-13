@@ -1,0 +1,93 @@
+import { memo, ReactElement, useCallback } from 'react';
+import Status from '@/app/components/Status';
+import { useChatSourceRegistry, useRegisterChatSource } from '@/app/chat/ChatSourceRegistry';
+import { Chat, ChatSource, ClearMessage } from '@/app/chat/types';
+import useChannel from './useChannel';
+import useChatList from './useChatList';
+import useLiveStatus from './useLiveStatus';
+
+const DELETION_REASON = '클린봇이 부적절한 표현을 감지했습니다.';
+
+function ChzzkChatSource({ chatSource }: { chatSource: ChatSource }): ReactElement | null {
+  const { uid, channelId } = chatSource;
+  const { setChatList } = useChatSourceRegistry();
+
+  const { channel } = useChannel(channelId);
+  const { liveStatus } = useLiveStatus(channelId);
+
+  const handleClearMessage = useCallback(
+    (clearMessage: ClearMessage) => {
+      setChatList((prevChatList) => {
+        const findFn = ({ chatSourceUid, userId }: Chat) =>
+          chatSourceUid === clearMessage.chatSourceUid &&
+          (clearMessage.type === 'message'
+            ? clearMessage.method.type === 'chzzk' && clearMessage.method.userId === userId
+            : false);
+        const lastIndexOnPendingChatList = pendingChatListRef.current.findLastIndex(findFn);
+        const lastChatOnPendingChatList = pendingChatListRef.current[lastIndexOnPendingChatList];
+        const lastIndexOnChatList = prevChatList.findLastIndex(findFn);
+        const lastChatOnChatList = prevChatList[lastIndexOnChatList];
+        const newChatList = [...prevChatList];
+        if (lastChatOnPendingChatList == null && lastChatOnChatList != null) {
+          newChatList.splice(lastIndexOnChatList, 1, {
+            ...lastChatOnChatList,
+            deletionReason: DELETION_REASON,
+          });
+          return newChatList;
+        } else if (lastChatOnPendingChatList != null && lastChatOnChatList == null) {
+          pendingChatListRef.current.splice(lastIndexOnPendingChatList, 1, {
+            ...lastChatOnPendingChatList,
+            deletionReason: DELETION_REASON,
+          });
+          return prevChatList;
+        } else if (lastChatOnPendingChatList != null && lastChatOnChatList != null) {
+          if (lastChatOnChatList.time > lastChatOnPendingChatList.time) {
+            newChatList.splice(lastIndexOnChatList, 1, {
+              ...lastChatOnChatList,
+              deletionReason: DELETION_REASON,
+            });
+            return newChatList;
+          } else {
+            pendingChatListRef.current.splice(lastIndexOnPendingChatList, 1, {
+              ...lastChatOnPendingChatList,
+              deletionReason: DELETION_REASON,
+            });
+            return prevChatList;
+          }
+        }
+        return prevChatList;
+      });
+    },
+    [setChatList],
+  );
+
+  const { pendingChatListRef, pendingPaidChatListRef } = useChatList(
+    uid,
+    liveStatus?.chatChannelId,
+    handleClearMessage,
+  );
+  useRegisterChatSource(uid, pendingChatListRef, pendingPaidChatListRef);
+
+  if (channel == null) {
+    return null;
+  }
+
+  return (
+    <>
+      <Status
+        provider="chzzk"
+        channelName={channel.channelName}
+        channelImageUrl={
+          channel.channelImageUrl ??
+          'https://ssl.pstatic.net/cmstatic/nng/img/img_anonymous_square_gray_opacity2x.png?type=f120_120_na'
+        }
+        concurrentUserCount={liveStatus?.concurrentUserCount}
+        liveCategoryValue={liveStatus?.liveCategoryValue}
+        isLive={liveStatus?.status === 'OPEN'}
+      />
+      <div className="divider" />
+    </>
+  );
+}
+
+export default memo(ChzzkChatSource);

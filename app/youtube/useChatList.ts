@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { Chat, CheeseChat } from '../chat/types';
+import { Chat, PaidChat } from '../chat/types';
 import { LiveChatTextMessage } from './types';
 import { nicknameColors } from './constants';
 import { YT, YTNodes } from 'youtubei.js';
@@ -7,9 +7,9 @@ import useLiveChat from './useLiveChat';
 
 const INTERNAL_MAX_LENGTH = 10000;
 
-export default function useChatList(chatSourceUid: string | undefined, videoId: string | undefined) {
+export default function useChatList(chatSourceUid: string, videoId: string | undefined) {
   const pendingChatListRef = useRef<Chat[]>([]);
-  const pendingCheeseChatListRef = useRef<CheeseChat[]>([]);
+  const pendingPaidChatListRef = useRef<PaidChat[]>([]);
   const [viewerCount, setViewerCount] = useState<number | undefined>(undefined);
 
   const handleMetadataUpdate = useCallback((metadata: InstanceType<typeof YT.LiveChat>['metadata']) => {
@@ -72,10 +72,8 @@ export default function useChatList(chatSourceUid: string | undefined, videoId: 
       }
       const { chat, payAmount } = convertChat(item as unknown as LiveChatTextMessage);
       if (payAmount != null) {
-        const cheeseChat: CheeseChat = { ...chat, payAmount };
-        pendingCheeseChatListRef.current = [...pendingCheeseChatListRef.current, cheeseChat].slice(
-          -1 * INTERNAL_MAX_LENGTH,
-        );
+        const paidChat: PaidChat = { ...chat, payAmount };
+        pendingPaidChatListRef.current = [...pendingPaidChatListRef.current, paidChat].slice(-1 * INTERNAL_MAX_LENGTH);
       } else {
         pendingChatListRef.current = [...pendingChatListRef.current, chat].slice(-1 * INTERNAL_MAX_LENGTH);
       }
@@ -85,5 +83,5 @@ export default function useChatList(chatSourceUid: string | undefined, videoId: 
 
   useLiveChat(videoId, handleChatUpdate, handleMetadataUpdate);
 
-  return { pendingChatListRef, pendingCheeseChatListRef, viewerCount };
+  return { pendingChatListRef, pendingPaidChatListRef, viewerCount };
 }
