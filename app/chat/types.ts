@@ -1,3 +1,11 @@
+export type Platform = 'chzzk' | 'twitch' | 'afreecatv' | 'youtube';
+
+export interface ChatSource {
+  uid: string;
+  platform: Platform;
+  channelId: string;
+}
+
 export interface TextMessagePart {
   type: 'text';
   text: string;
@@ -17,6 +25,7 @@ export type MessagePart = TextMessagePart | EmojiMessagePart | StickerMessagePar
 
 export interface Chat {
   uid: string;
+  chatSourceUid: string;
   time: number;
   userId: string;
   nickname: string;

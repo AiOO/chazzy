@@ -25,6 +25,7 @@ const bitEmojis: [number, string, string][] = [
 const bitEmojisObject = Object.fromEntries(bitEmojis.map(([, key, url]) => [key, url]));
 
 export default function useChatList(
+  chatSourceUid: string | undefined,
   channelId: string | undefined,
   broadcasterId: string | undefined,
   onClearMessage?: (clearMessage: ClearMessage) => void,
@@ -89,6 +90,7 @@ export default function useChatList(
 
       return {
         uid: tags['id'],
+        chatSourceUid,
         time: parseInt(tags['tmi-sent-ts']),
         userId: tags['user-id'],
         nickname,
@@ -132,7 +134,7 @@ export default function useChatList(
         isItalic,
       };
     },
-    [badges],
+    [badges, chatSourceUid],
   );
 
   const connectTwitch = useCallback(() => {

@@ -35,7 +35,7 @@ function parseFlag(flag: string) {
   };
 }
 
-export default function useChatList(channel: Channel | undefined) {
+export default function useChatList(chatSourceUid: string | undefined, channel: Channel | undefined) {
   const { CHDOMAIN, CHATNO, FTK, BJID, CHPT, BNO, PCON_OBJECT } = channel ?? {};
 
   const isRefreshingRef = useRef<boolean>(false);
@@ -111,6 +111,7 @@ export default function useChatList(channel: Channel | undefined) {
         ];
       return {
         uid: `${userId}-${new Date().getTime()}`,
+        chatSourceUid,
         time: new Date().getTime(),
         userId,
         nickname: afreecatvMessage[6],
@@ -138,7 +139,7 @@ export default function useChatList(channel: Channel | undefined) {
         isItalic: false,
       };
     },
-    [PCON_OBJECT, emojis, parseFlag],
+    [PCON_OBJECT, emojis, chatSourceUid, parseFlag],
   );
 
   const convertStickerChat = useCallback(
@@ -180,6 +181,7 @@ export default function useChatList(channel: Channel | undefined) {
         ];
       return {
         uid: `${userId}-${new Date().getTime()}`,
+        chatSourceUid,
         time: new Date().getTime(),
         userId,
         nickname: afreecatvMessage[7],
@@ -205,7 +207,7 @@ export default function useChatList(channel: Channel | undefined) {
         isItalic: false,
       };
     },
-    [emojis, parseFlag],
+    [PCON_OBJECT, emojis, chatSourceUid, parseFlag],
   );
 
   const connectAfreecatv = useCallback(() => {

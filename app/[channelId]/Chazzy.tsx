@@ -4,8 +4,9 @@ import { CSSProperties, ReactElement, useCallback, useEffect, useLayoutEffect, u
 import useAfreecatvStation from '../afreecatv/useStation';
 import useAfreecatvChatList from '../afreecatv/useChatList';
 import useAfreecatvChannel from '../afreecatv/useChannel';
-import { Chat, ClearMessage } from '../chat/types';
+import { Chat, ChatSource, ClearMessage, Platform } from '../chat/types';
 import useMergedList from '../chat/useMergedList';
+import createUid from '../utils/createUid';
 import useChzzkChatList from '../chzzk/useChatList';
 import useChzzkChannel from '../chzzk/useChannel';
 import useLiveStatus from '../chzzk/useLiveStatus';
@@ -22,14 +23,26 @@ import Status from './Status';
 import './styles.css';
 
 export interface ChazzyProps {
-  afreecatvChannelId: string | undefined;
-  chzzkChannelId: string | undefined;
-  twitchChannelId: string | undefined;
-  youtubeVideoId: string | undefined;
+  initialChatSources: Omit<ChatSource, 'uid'>[];
 }
 
 export default function Chazzy(props: ChazzyProps): ReactElement {
-  const { afreecatvChannelId, chzzkChannelId, twitchChannelId, youtubeVideoId } = props;
+  const { initialChatSources } = props;
+
+  const [chatSources] = useState<ChatSource[]>(() =>
+    initialChatSources.map((chatSource) => ({ ...chatSource, uid: createUid() })),
+  );
+
+  // TODO: 아직은 플랫폼당 첫 번째 채널만 사용한다.
+  const findChatSource = (platform: Platform) => chatSources.find((chatSource) => chatSource.platform === platform);
+  const chzzkChatSource = findChatSource('chzzk');
+  const twitchChatSource = findChatSource('twitch');
+  const afreecatvChatSource = findChatSource('afreecatv');
+  const youtubeChatSource = findChatSource('youtube');
+  const chzzkChannelId = chzzkChatSource?.channelId;
+  const twitchChannelId = twitchChatSource?.channelId;
+  const afreecatvChannelId = afreecatvChatSource?.channelId;
+  const youtubeVideoId = youtubeChatSource?.channelId;
 
   const isChatAutoScrollEnabledRef = useRef<boolean>(true);
   const chatScrollRef = useRef<HTMLDivElement>(null);
@@ -124,12 +137,17 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
     );
   }, []);
 
-  const { pendingChatListRef: pendingAfreecatvChatListRef } = useAfreecatvChatList(afreecatvChannel);
+  const { pendingChatListRef: pendingAfreecatvChatListRef } = useAfreecatvChatList(
+    afreecatvChatSource?.uid,
+    afreecatvChannel,
+  );
   const { pendingChatListRef: pendingChzzkChatListRef, pendingCheeseChatListRef } = useChzzkChatList(
+    chzzkChatSource?.uid,
     chzzkLiveStatus?.chatChannelId,
     handleClearChzzkMessage,
   );
   const { pendingChatListRef: pendingTwitchChatListRef } = useTwitchChatList(
+    twitchChatSource?.uid,
     twitchChannelId,
     twitchUser?.id,
     handleClearTwitchMessage,
@@ -138,7 +156,7 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
     pendingChatListRef: pendingYoutubeChatListRef,
     pendingCheeseChatListRef: pendingYoutubeSuperChatListRef,
     viewerCount: youtubeViewerCount,
-  } = useYoutubeChatList(youtubeVideoId);
+  } = useYoutubeChatList(youtubeChatSource?.uid, youtubeVideoId);
 
   const pendingChatListRefs = useMemo(
     () => [pendingAfreecatvChatListRef, pendingChzzkChatListRef, pendingTwitchChatListRef, pendingYoutubeChatListRef],
@@ -210,7 +228,7 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
           }}
           style={{ flex: 2, height: '100%', overflowY: 'scroll' }}
         >
-          {chatList.map((chat) => chat && <ChatRow key={chat.uid} {...chat} />)}
+          {chatList.map((chat) => chat && <ChatRow key={`${chat.chatSourceUid}-${chat.uid}`} {...chat} />)}
           <div ref={endOfChatScrollRef} />
         </div>
         {chzzkChannelId != null && (
@@ -229,7 +247,9 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
             {arrangedCheeseChatList.length === 0 ? (
               <EmptyCheeseChatRow />
             ) : (
-              arrangedCheeseChatList.map((cheeseChat) => <CheeseChatRow key={cheeseChat.uid} {...cheeseChat} />)
+              arrangedCheeseChatList.map((cheeseChat) => (
+                <CheeseChatRow key={`${cheeseChat.chatSourceUid}-${cheeseChat.uid}`} {...cheeseChat} />
+              ))
             )}
           </div>
         )}

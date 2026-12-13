@@ -7,7 +7,7 @@ import useLiveChat from './useLiveChat';
 
 const INTERNAL_MAX_LENGTH = 10000;
 
-export default function useChatList(videoId: string | undefined) {
+export default function useChatList(chatSourceUid: string | undefined, videoId: string | undefined) {
   const pendingChatListRef = useRef<Chat[]>([]);
   const pendingCheeseChatListRef = useRef<CheeseChat[]>([]);
   const [viewerCount, setViewerCount] = useState<number | undefined>(undefined);
@@ -16,46 +16,50 @@ export default function useChatList(videoId: string | undefined) {
     setViewerCount(metadata.views?.original_view_count);
   }, []);
 
-  const convertChat = useCallback((message: LiveChatTextMessage): { chat: Chat; payAmount: number | undefined } => {
-    const userId = message.author.id;
+  const convertChat = useCallback(
+    (message: LiveChatTextMessage): { chat: Chat; payAmount: number | undefined } => {
+      const userId = message.author.id;
 
-    const colorIndex =
-      userId
-        .split('')
-        .map((c) => c.charCodeAt(0))
-        .reduce((a, b) => a + b, 0) % nicknameColors.length;
-    const color = nicknameColors[colorIndex];
+      const colorIndex =
+        userId
+          .split('')
+          .map((c) => c.charCodeAt(0))
+          .reduce((a, b) => a + b, 0) % nicknameColors.length;
+      const color = nicknameColors[colorIndex];
 
-    return {
-      chat: {
-        uid: `${userId}-${message.timestamp}`,
-        time: message.timestamp,
-        userId,
-        nickname: message.author.name,
-        badges: message.author.badges.map((badge) => badge.custom_thumbnail[0].url),
-        color,
-        emojis: Object.fromEntries(
-          message.message?.runs
-            .map((run): [string, string][] => {
-              if (run.emoji != null) {
-                return [[run.emoji.emoji_id, run.emoji.image[0].url]];
-              } else {
-                return [];
-              }
-            })
-            .flat(),
-        ),
-        message: message.message?.runs.map((run) => {
-          if (run.emoji) {
-            return { type: 'emoji', emojiKey: run.emoji.emoji_id };
-          } else {
-            return { type: 'text', text: run.text };
-          }
-        }),
-      },
-      payAmount: undefined,
-    };
-  }, []);
+      return {
+        chat: {
+          uid: `${userId}-${message.timestamp}`,
+          chatSourceUid,
+          time: message.timestamp,
+          userId,
+          nickname: message.author.name,
+          badges: message.author.badges.map((badge) => badge.custom_thumbnail[0].url),
+          color,
+          emojis: Object.fromEntries(
+            message.message?.runs
+              .map((run): [string, string][] => {
+                if (run.emoji != null) {
+                  return [[run.emoji.emoji_id, run.emoji.image[0].url]];
+                } else {
+                  return [];
+                }
+              })
+              .flat(),
+          ),
+          message: message.message?.runs.map((run) => {
+            if (run.emoji) {
+              return { type: 'emoji', emojiKey: run.emoji.emoji_id };
+            } else {
+              return { type: 'text', text: run.text };
+            }
+          }),
+        },
+        payAmount: undefined,
+      };
+    },
+    [chatSourceUid],
+  );
 
   const handleChatUpdate = useCallback(
     (action: YTNodes.AddChatItemAction) => {
