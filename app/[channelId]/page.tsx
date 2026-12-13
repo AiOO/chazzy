@@ -1,10 +1,10 @@
 import { ReactElement } from 'react';
-import { OpenChannel, Platform } from '../channels/types';
+import { ChatSource, Platform } from '../chat/types';
 import Chazzy from './Chazzy';
 
 export const dynamic = 'force-dynamic';
 
-function parseLegacyChannelPath(channelId: string): Omit<OpenChannel, 'uid'>[] {
+function parseLegacyChannelPath(channelId: string): Omit<ChatSource, 'uid'>[] {
   const [chzzkChannelId, twitchChannelId, afreecatvChannelId, ...youtubeVideoIdPieces] = channelId.split('-');
   const youtubeVideoId = youtubeVideoIdPieces.join('-');
 
@@ -18,5 +18,5 @@ function parseLegacyChannelPath(channelId: string): Omit<OpenChannel, 'uid'>[] {
 }
 
 export default function ChazzyPage({ params: { channelId } }: { params: { channelId: string } }): ReactElement {
-  return <Chazzy initialChannels={parseLegacyChannelPath(channelId)} />;
+  return <Chazzy initialChatSources={parseLegacyChannelPath(channelId)} />;
 }

@@ -4,8 +4,7 @@ import { CSSProperties, ReactElement, useCallback, useEffect, useLayoutEffect, u
 import useAfreecatvStation from '../afreecatv/useStation';
 import useAfreecatvChatList from '../afreecatv/useChatList';
 import useAfreecatvChannel from '../afreecatv/useChannel';
-import { OpenChannel, Platform } from '../channels/types';
-import { Chat, ClearMessage } from '../chat/types';
+import { Chat, ChatSource, ClearMessage, Platform } from '../chat/types';
 import useMergedList from '../chat/useMergedList';
 import createUid from '../utils/createUid';
 import useChzzkChatList from '../chzzk/useChatList';
@@ -24,22 +23,26 @@ import Status from './Status';
 import './styles.css';
 
 export interface ChazzyProps {
-  initialChannels: Omit<OpenChannel, 'uid'>[];
+  initialChatSources: Omit<ChatSource, 'uid'>[];
 }
 
 export default function Chazzy(props: ChazzyProps): ReactElement {
-  const { initialChannels } = props;
+  const { initialChatSources } = props;
 
-  const [channels] = useState<OpenChannel[]>(() =>
-    initialChannels.map((channel) => ({ ...channel, uid: createUid() })),
+  const [chatSources] = useState<ChatSource[]>(() =>
+    initialChatSources.map((chatSource) => ({ ...chatSource, uid: createUid() })),
   );
 
   // TODO: 아직은 플랫폼당 첫 번째 채널만 사용한다.
-  const findChannelId = (platform: Platform) => channels.find((channel) => channel.platform === platform)?.channelId;
-  const chzzkChannelId = findChannelId('chzzk');
-  const twitchChannelId = findChannelId('twitch');
-  const afreecatvChannelId = findChannelId('afreecatv');
-  const youtubeVideoId = findChannelId('youtube');
+  const findChatSource = (platform: Platform) => chatSources.find((chatSource) => chatSource.platform === platform);
+  const chzzkChatSource = findChatSource('chzzk');
+  const twitchChatSource = findChatSource('twitch');
+  const afreecatvChatSource = findChatSource('afreecatv');
+  const youtubeChatSource = findChatSource('youtube');
+  const chzzkChannelId = chzzkChatSource?.channelId;
+  const twitchChannelId = twitchChatSource?.channelId;
+  const afreecatvChannelId = afreecatvChatSource?.channelId;
+  const youtubeVideoId = youtubeChatSource?.channelId;
 
   const isChatAutoScrollEnabledRef = useRef<boolean>(true);
   const chatScrollRef = useRef<HTMLDivElement>(null);
@@ -134,12 +137,17 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
     );
   }, []);
 
-  const { pendingChatListRef: pendingAfreecatvChatListRef } = useAfreecatvChatList(afreecatvChannel);
+  const { pendingChatListRef: pendingAfreecatvChatListRef } = useAfreecatvChatList(
+    afreecatvChatSource?.uid,
+    afreecatvChannel,
+  );
   const { pendingChatListRef: pendingChzzkChatListRef, pendingCheeseChatListRef } = useChzzkChatList(
+    chzzkChatSource?.uid,
     chzzkLiveStatus?.chatChannelId,
     handleClearChzzkMessage,
   );
   const { pendingChatListRef: pendingTwitchChatListRef } = useTwitchChatList(
+    twitchChatSource?.uid,
     twitchChannelId,
     twitchUser?.id,
     handleClearTwitchMessage,
@@ -148,7 +156,7 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
     pendingChatListRef: pendingYoutubeChatListRef,
     pendingCheeseChatListRef: pendingYoutubeSuperChatListRef,
     viewerCount: youtubeViewerCount,
-  } = useYoutubeChatList(youtubeVideoId);
+  } = useYoutubeChatList(youtubeChatSource?.uid, youtubeVideoId);
 
   const pendingChatListRefs = useMemo(
     () => [pendingAfreecatvChatListRef, pendingChzzkChatListRef, pendingTwitchChatListRef, pendingYoutubeChatListRef],
