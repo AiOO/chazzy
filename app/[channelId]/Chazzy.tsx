@@ -7,6 +7,7 @@ import useAfreecatvChannel from '../afreecatv/useChannel';
 import { OpenChannel, Platform } from '../channels/types';
 import { Chat, ClearMessage } from '../chat/types';
 import useMergedList from '../chat/useMergedList';
+import createUid from '../utils/createUid';
 import useChzzkChatList from '../chzzk/useChatList';
 import useChzzkChannel from '../chzzk/useChannel';
 import useLiveStatus from '../chzzk/useLiveStatus';
@@ -23,16 +24,18 @@ import Status from './Status';
 import './styles.css';
 
 export interface ChazzyProps {
-  initialChannels: OpenChannel[];
+  initialChannels: Omit<OpenChannel, 'uid'>[];
 }
 
 export default function Chazzy(props: ChazzyProps): ReactElement {
   const { initialChannels } = props;
 
-  const [channels] = useState<OpenChannel[]>(initialChannels);
+  const [channels] = useState<OpenChannel[]>(() =>
+    initialChannels.map((channel) => ({ ...channel, uid: createUid() })),
+  );
 
   // TODO: 아직은 플랫폼당 첫 번째 채널만 사용한다.
-  const findChannelId = (platform: Platform) => channels.find((channel) => channel.platform === platform)?.id;
+  const findChannelId = (platform: Platform) => channels.find((channel) => channel.platform === platform)?.channelId;
   const chzzkChannelId = findChannelId('chzzk');
   const twitchChannelId = findChannelId('twitch');
   const afreecatvChannelId = findChannelId('afreecatv');

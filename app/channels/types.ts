@@ -1,6 +1,7 @@
 export type Platform = 'chzzk' | 'twitch' | 'afreecatv' | 'youtube';
 
 export interface OpenChannel {
+  uid: string;
   platform: Platform;
-  id: string;
+  channelId: string;
 }
