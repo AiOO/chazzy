@@ -34,7 +34,7 @@ div#chat-list-container > div.chat-row {
 }
 
 div#chat-list-container > div.chat-row > span.timestamp {
-  padding-right: 8px;
+  padding-right: 0.5em;
   font-weight: 100;
 }
 
@@ -79,7 +79,7 @@ div#chat-list-container > div.chat-row > .source-icon {
   margin-right: 6px;
 }
 
-div#cheese-chat-list-container > div.cheese-chat-row > div.content > .source-icon {
+div#cheese-chat-list-container > div.cheese-chat-row > div.footer > div.nickname > .source-icon {
   margin-top: calc(var(--font-size) * 0.125);
   margin-right: 4px;
 }
@@ -209,8 +209,8 @@ div#cheese-chat-list-container > div.cheese-chat-row > div.content {
   text-shadow: black 0 0 1px;
 }
 
-div#cheese-chat-list-container > div.cheese-chat-row > div.content > span.timestamp {
-  margin-right: 3px;
+div#cheese-chat-list-container > div.cheese-chat-row > div.footer > div.nickname > span.timestamp {
+  padding-right: 0.5em;
   font-weight: 200;
 }
 

@@ -9,7 +9,7 @@ function ChatRow(props: Chat & { source?: ChatSourceInfo }) {
   const { source, time, nickname, badges, color, emojis, message, isItalic, deletionReason } = props;
   const timestamp = (() => {
     const date = new Date(time);
-    return `[${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}]`;
+    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
   })();
 
   return (

@@ -27,8 +27,6 @@ function CheeseChatRow(props: PaidChat & { source?: ChatSourceInfo }) {
   return (
     <div className={`cheese-chat-row ${tier}`}>
       <div className="content">
-        {source != null && <ChatSourceIcon {...source} />}
-        <span className="timestamp">[{timestamp}]</span>
         <span className="message">
           {message.map((part, i) => (
             <Fragment key={i}>
@@ -49,6 +47,8 @@ function CheeseChatRow(props: PaidChat & { source?: ChatSourceInfo }) {
       </div>
       <div className="footer">
         <div className="nickname">
+          {source != null && <ChatSourceIcon {...source} />}
+          <span className="timestamp">{timestamp}</span>
           {badges.length > 0 && badges.map((src, i) => <img key={i} className="badge" alt="" src={src} />)}
           <span>{nickname}</span>
         </div>
