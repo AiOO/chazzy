@@ -10,6 +10,7 @@ import {
 } from '@floating-ui/react';
 import MoreIcon from '@/app/components/MoreIcon';
 import DiscordIcon from '@/app/components/DiscordIcon';
+import HelpIcon from '@/app/components/HelpIcon';
 
 function ChazzyMenu(): ReactElement {
   const [isMenuOpened, setMenuOpened] = useState<boolean>(false);
@@ -28,6 +29,10 @@ function ChazzyMenu(): ReactElement {
     () => (
       <div id="menu-container" ref={refs.setFloating} style={floatingStyles} {...getFloatingProps()}>
         <div className="menu-list">
+          <a className="menu-item" href="https://blog.aioo.ooo/chazzy/" target="_blank">
+            <HelpIcon />
+            Chazzy 도움말
+          </a>
           <a className="menu-item" href="https://discord.gg/ExYacWuCyP" target="_blank">
             <DiscordIcon />
             Chazzy 문의 채널
