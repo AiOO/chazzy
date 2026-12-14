@@ -4,6 +4,14 @@ import { CSSProperties, ReactElement, useCallback, useEffect, useLayoutEffect, u
 import AfreecatvChatSource from '../afreecatv/AfreecatvChatSource';
 import { ChatSourceListRefs, ChatSourceRegistry, ChatSourceRegistryContext } from '../chat/ChatSourceRegistry';
 import { appendChatSource } from '../chat/chatSources';
+import {
+  deleteProfile,
+  getProfileUrl,
+  isSameChatSourceList,
+  loadProfiles,
+  Profile,
+  saveProfile,
+} from '../chat/profiles';
 import { ChatSource, ChatSourceInfo } from '../chat/types';
 import useMergedList from '../chat/useMergedList';
 import ChzzkChatSource from '../chzzk/ChzzkChatSource';
@@ -15,19 +23,72 @@ import ChatRow from './ChatRow';
 import ChazzyMenu from './ChazzyMenu';
 import CheeseChatRow from './CheeseChatRow';
 import EmptyCheeseChatRow from './EmptyCheeseChatRow';
+import ProfileButton from './ProfileButton';
 import './styles.css';
 
 export interface ChazzyProps {
   initialChatSources: Omit<ChatSource, 'uid'>[];
+  profileUid?: string;
+}
+
+function replaceUrl(url: string): void {
+  window.history.replaceState(window.history.state, '', url);
 }
 
 export default function Chazzy(props: ChazzyProps): ReactElement {
-  const { initialChatSources } = props;
+  const { initialChatSources, profileUid } = props;
 
   const [chatSources, setChatSources] = useState<ChatSource[]>(() =>
     initialChatSources
       .reduce<Omit<ChatSource, 'uid'>[]>(appendChatSource, [])
       .map((chatSource) => ({ ...chatSource, uid: createUid() })),
+  );
+
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [currentProfileUid, setCurrentProfileUid] = useState<string | null>(null);
+  const [isProfileMissing, setProfileMissing] = useState<boolean>(false);
+
+  useEffect(() => {
+    const loadedProfiles = loadProfiles();
+    setProfiles(loadedProfiles);
+    if (profileUid == null) return;
+    const profile = loadedProfiles.find(({ uid }) => uid === profileUid);
+    if (profile == null) {
+      setProfileMissing(true);
+      return;
+    }
+    setCurrentProfileUid(profile.uid);
+    setChatSources(profile.chatSources);
+  }, []);
+
+  const currentProfile = profiles.find(({ uid }) => uid === currentProfileUid) ?? null;
+  const isProfileChanged = currentProfile != null && !isSameChatSourceList(currentProfile.chatSources, chatSources);
+
+  const handleSaveAsProfile = useCallback(
+    (name: string) => {
+      const uid = createUid();
+      setProfiles(saveProfile({ uid, name, chatSources }));
+      setCurrentProfileUid(uid);
+      setProfileMissing(false);
+      replaceUrl(getProfileUrl(uid));
+    },
+    [chatSources],
+  );
+
+  const handleSaveProfile = useCallback(() => {
+    if (currentProfile == null) return;
+    setProfiles(saveProfile({ ...currentProfile, chatSources }));
+  }, [chatSources, currentProfile]);
+
+  const handleDeleteProfile = useCallback(
+    (uid: string) => {
+      setProfiles(deleteProfile(uid));
+      if (uid === currentProfileUid) {
+        setCurrentProfileUid(null);
+        replaceUrl(getProfileUrl(null));
+      }
+    },
+    [currentProfileUid],
   );
 
   const isChatAutoScrollEnabledRef = useRef<boolean>(true);
@@ -200,6 +261,16 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
           )}
         </div>
         <div id="status-container">
+          <ProfileButton
+            profiles={profiles}
+            currentProfile={currentProfile}
+            isProfileChanged={isProfileChanged}
+            isProfileMissing={isProfileMissing}
+            onSaveAsProfile={handleSaveAsProfile}
+            onSaveProfile={handleSaveProfile}
+            onDeleteProfile={handleDeleteProfile}
+          />
+          <div className="divider" />
           <div className="status-list">
             {chatSources.map((chatSource) => {
               switch (chatSource.platform) {

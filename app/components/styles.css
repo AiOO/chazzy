@@ -596,6 +596,164 @@ div#menu-container > div.menu-list > div.divider {
   opacity: 0.1;
 }
 
+div#profile-button {
+  height: 40px;
+}
+
+div#profile-button > button {
+  height: 100%;
+  background: none;
+  border: none;
+  color: white;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+div#profile-button > button:hover,
+div#profile-button > button.active {
+  background-color: rgba(255, 255, 255, 0.125);
+}
+
+div#profile-button > button > svg {
+  padding: 8px 0;
+}
+
+div#profile-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 260px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 8px;
+  background-color: rgb(31, 31, 35);
+  box-shadow: inset 0 1px 1px 0 hsla(0, 0%, 100%, 0.1), 0 0 1px 0 rgba(0, 0, 0, 0.7), 0 8px 20px 0 rgba(0, 0, 0, 0.5);
+  color: white;
+  font-size: 14px;
+}
+
+div#profile-container > div.current {
+  display: flex;
+  gap: 8px;
+  padding: 4px 8px;
+  line-height: 1.5em;
+}
+
+div#profile-container > div.current > span.label {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+div#profile-container > div.current > span.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+div#profile-container > form.save {
+  display: flex;
+  gap: 4px;
+}
+
+div#profile-container > form.save > input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  background-color: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: white;
+  font: inherit;
+  outline: none;
+}
+
+div#profile-container > form.save > input:focus {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+div#profile-container > form.save > button,
+div#profile-container > button.save-changes {
+  padding: 6px 8px;
+  background-color: rgba(255, 255, 255, 0.125);
+  border: none;
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+div#profile-container > form.save > button:hover,
+div#profile-container > button.save-changes:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+div#profile-container > form.save > button:disabled,
+div#profile-container > button.save-changes:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+div#profile-container > div.divider {
+  width: 100%;
+  height: 2px;
+  background-color: white;
+  opacity: 0.1;
+}
+
+div#profile-container > div.profile-list {
+  display: flex;
+  flex-direction: column;
+}
+
+div#profile-container > div.profile-list > div.profile-item {
+  display: flex;
+  align-items: center;
+}
+
+div#profile-container > div.profile-list > div.profile-item > a.load {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  line-height: 1.5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: white;
+  text-decoration: none;
+}
+
+div#profile-container > div.profile-list > div.profile-item > a.load:hover {
+  background-color: rgba(255, 255, 255, 0.125);
+}
+
+div#profile-container > div.profile-list > div.profile-item > a.load.current {
+  font-weight: 700;
+}
+
+div#profile-container > div.profile-list > div.profile-item > a.load.new {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+div#profile-container > div.profile-list > div.profile-item > button.delete {
+  padding: 4px 8px;
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.5);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+div#profile-container > div.profile-list > div.profile-item > button.delete:hover {
+  color: white;
+}
+
+div#profile-container > div.profile-list > div.profile-item > button.delete.confirm {
+  color: #FF5454;
+  font-weight: 700;
+}
+
 @media (max-width: 799px) {
   div#chat-container {
     flex-direction: column-reverse;
