@@ -8,8 +8,8 @@ import {
   useFloating,
   useInteractions,
 } from '@floating-ui/react';
-import MoreIcon from '@/app/[channelId]/MoreIcon';
-import DiscordIcon from '@/app/[channelId]/DiscordIcon';
+import MoreIcon from '@/app/components/MoreIcon';
+import DiscordIcon from '@/app/components/DiscordIcon';
 
 function ChazzyMenu(): ReactElement {
   const [isMenuOpened, setMenuOpened] = useState<boolean>(false);

@@ -79,7 +79,9 @@ NEXT_PUBLIC_TWITCH_ACCESS_TOKEN=your_access_token
 
 ```
 app/
-├── [channelId]/          # Dynamic overlay route
+├── page.tsx              # Main route
+├── [channelId]/          # Legacy channel link route
+├── components/           # UI components
 │   ├── Chazzy.tsx        # Main component
 │   ├── ChatRow.tsx       # Regular chat display
 │   └── CheeseChatRow.tsx # Paid chat display

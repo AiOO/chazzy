@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
 import { ChatSource, Platform } from '../chat/types';
-import Chazzy from './Chazzy';
+import Chazzy from '../components/Chazzy';
 
 export const dynamic = 'force-dynamic';
 

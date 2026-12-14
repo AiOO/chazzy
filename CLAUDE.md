@@ -49,7 +49,7 @@ React State → Memoized Components → UI Rendering
 
 ### Main Component Orchestration
 
-**`app/[channelId]/Chazzy.tsx`** is the central orchestrator:
+**`app/components/Chazzy.tsx`** is the central orchestrator:
 1. Parses channel IDs from URL parameter
 2. Initializes all platform hooks (useChatList, useChannel, useLiveStatus, etc.)
 3. Passes pending lists to `useMergedList` for aggregation
@@ -122,7 +122,7 @@ NEXT_PUBLIC_TWITCH_ACCESS_TOKEN
 
 ## Styling Approach
 
-- **CSS**: Global styles in `app/globals.css`, component styles in `app/[channelId]/styles.css`
+- **CSS**: Global styles in `app/globals.css`, component styles in `app/components/styles.css`
 - **Font**: Pretendard (Korean + Latin web font)
 - **Theme**: Dark theme with glass-morphism effects (rgba overlays)
 - **Responsive**: Flex-based layout with mobile breakpoint at 799px
@@ -133,8 +133,8 @@ NEXT_PUBLIC_TWITCH_ACCESS_TOKEN
 
 ### Modifying Message Rendering
 
-- Regular chat: Edit `app/[channelId]/ChatRow.tsx`
-- Paid chat: Edit `app/[channelId]/CheeseChatRow.tsx`
+- Regular chat: Edit `app/components/ChatRow.tsx`
+- Paid chat: Edit `app/components/CheeseChatRow.tsx`
 - Both components are memoized with `React.memo()` - update dependency arrays carefully
 
 ### Debugging WebSocket Connections
