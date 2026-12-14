@@ -38,6 +38,52 @@ div#chat-list-container > div.chat-row > span.timestamp {
   font-weight: 100;
 }
 
+.source-icon {
+  display: inline-block;
+  box-sizing: border-box;
+  /* 이미지 폭이 --font-size가 되도록 테두리(2px)와 간격(2px)만큼 더한다. */
+  width: calc(var(--font-size) + 4px);
+  height: var(--font-size);
+  border-left: 2px solid transparent;
+  padding-left: 2px;
+  object-fit: cover;
+  overflow: hidden;
+  /* --font-size가 em 단위라 font-size를 바꾸면 아이콘 크기도 바뀐다. alt 텍스트는 색으로 숨긴다. */
+  color: transparent;
+  vertical-align: top;
+}
+
+.source-icon.chzzk {
+  border-left-color: rgba(0, 255, 163, 0.7);
+}
+
+.source-icon.twitch {
+  border-left-color: rgba(191, 148, 255, 0.7);
+}
+
+.source-icon.afreecatv {
+  border-left-color: rgba(102, 148, 255, 0.7);
+}
+
+.source-icon.youtube {
+  border-left-color: rgba(255, 0, 0, 0.7);
+}
+
+.source-icon.fallback {
+  background-color: rgba(255, 255, 255, 0.2);
+  background-clip: content-box;
+}
+
+div#chat-list-container > div.chat-row > .source-icon {
+  margin-top: calc(var(--font-size) * 0.25);
+  margin-right: 6px;
+}
+
+div#cheese-chat-list-container > div.cheese-chat-row > div.content > .source-icon {
+  margin-top: calc(var(--font-size) * 0.125);
+  margin-right: 4px;
+}
+
 div#chat-list-container > div.chat-row > img.badge {
   height: var(--font-size);
   padding-top: calc(var(--font-size) * 0.25);

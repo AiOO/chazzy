@@ -1,10 +1,13 @@
 import { memo, ReactElement, useCallback } from 'react';
 import Status from '@/app/components/Status';
-import { useChatSourceRegistry, useRegisterChatSource } from '@/app/chat/ChatSourceRegistry';
+import { useChatSourceRegistry, useRegisterChatSource, useReportChatSourceInfo } from '@/app/chat/ChatSourceRegistry';
 import { Chat, ChatSource, ClearMessage } from '@/app/chat/types';
 import useChannel from './useChannel';
 import useChatList from './useChatList';
 import useLiveStatus from './useLiveStatus';
+
+const DEFAULT_CHANNEL_IMAGE_URL =
+  'https://ssl.pstatic.net/cmstatic/nng/img/img_anonymous_square_gray_opacity2x.png?type=f120_120_na';
 
 const DELETION_REASON = '클린봇이 부적절한 표현을 감지했습니다.';
 
@@ -20,6 +23,7 @@ function ChzzkChatSource({ chatSource, onRemove }: Props): ReactElement | null {
 
   const { channel } = useChannel(channelId);
   const { liveStatus } = useLiveStatus(channelId);
+  const channelImageUrl = channel != null ? channel.channelImageUrl ?? DEFAULT_CHANNEL_IMAGE_URL : undefined;
 
   const handleClearMessage = useCallback(
     (clearMessage: ClearMessage) => {
@@ -73,6 +77,7 @@ function ChzzkChatSource({ chatSource, onRemove }: Props): ReactElement | null {
     handleClearMessage,
   );
   useRegisterChatSource(uid, pendingChatListRef, pendingPaidChatListRef);
+  useReportChatSourceInfo(uid, 'chzzk', channel?.channelName, channelImageUrl);
 
   if (channel == null) {
     return null;
@@ -83,10 +88,7 @@ function ChzzkChatSource({ chatSource, onRemove }: Props): ReactElement | null {
       <Status
         provider="chzzk"
         channelName={channel.channelName}
-        channelImageUrl={
-          channel.channelImageUrl ??
-          'https://ssl.pstatic.net/cmstatic/nng/img/img_anonymous_square_gray_opacity2x.png?type=f120_120_na'
-        }
+        channelImageUrl={channelImageUrl}
         concurrentUserCount={liveStatus?.concurrentUserCount}
         liveCategoryValue={liveStatus?.liveCategoryValue}
         onRemove={handleRemove}

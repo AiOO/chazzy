@@ -1,6 +1,6 @@
 import { memo, ReactElement, useCallback } from 'react';
 import Status from '@/app/components/Status';
-import { useRegisterChatSource } from '@/app/chat/ChatSourceRegistry';
+import { useRegisterChatSource, useReportChatSourceInfo } from '@/app/chat/ChatSourceRegistry';
 import { ChatSource } from '@/app/chat/types';
 import useChannel from './useChannel';
 import useChatList from './useChatList';
@@ -20,6 +20,7 @@ function AfreecatvChatSource({ chatSource, onRemove }: Props): ReactElement | nu
 
   const { pendingChatListRef } = useChatList(uid, channel);
   useRegisterChatSource(uid, pendingChatListRef);
+  useReportChatSourceInfo(uid, 'afreecatv', station?.station.user_nick, station?.profile_image);
 
   if (station == null) {
     return null;

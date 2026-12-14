@@ -12,6 +12,12 @@ export interface ChatSource {
   channelId: string;
 }
 
+export interface ChatSourceInfo {
+  platform: Platform;
+  name?: string;
+  imageUrl?: string;
+}
+
 export interface TextMessagePart {
   type: 'text';
   text: string;

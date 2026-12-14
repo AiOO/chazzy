@@ -1,6 +1,6 @@
 import { memo, ReactElement, useCallback } from 'react';
 import Status from '@/app/components/Status';
-import { useChatSourceRegistry, useRegisterChatSource } from '@/app/chat/ChatSourceRegistry';
+import { useChatSourceRegistry, useRegisterChatSource, useReportChatSourceInfo } from '@/app/chat/ChatSourceRegistry';
 import { Chat, ChatSource, ClearMessage } from '@/app/chat/types';
 import useChatList from './useChatList';
 import useStream from './useStream';
@@ -58,6 +58,7 @@ function TwitchChatSource({ chatSource, onRemove }: Props): ReactElement | null 
 
   const { pendingChatListRef } = useChatList(uid, channelId, user?.id, handleClearMessage);
   useRegisterChatSource(uid, pendingChatListRef);
+  useReportChatSourceInfo(uid, 'twitch', user?.display_name, user?.profile_image_url);
 
   if (user == null) {
     return null;

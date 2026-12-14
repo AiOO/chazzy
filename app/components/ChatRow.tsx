@@ -1,11 +1,12 @@
 import { Fragment, memo } from 'react';
 import urlRegexSafe from 'url-regex-safe';
-import { Chat } from '../chat/types';
+import { Chat, ChatSourceInfo } from '../chat/types';
+import ChatSourceIcon from './ChatSourceIcon';
 
 const newLineRegex = /(\n)/;
 
-function ChatRow(props: Chat) {
-  const { time, nickname, badges, color, emojis, message, isItalic, deletionReason } = props;
+function ChatRow(props: Chat & { source?: ChatSourceInfo }) {
+  const { source, time, nickname, badges, color, emojis, message, isItalic, deletionReason } = props;
   const timestamp = (() => {
     const date = new Date(time);
     return `[${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}]`;
@@ -13,6 +14,7 @@ function ChatRow(props: Chat) {
 
   return (
     <div className="chat-row">
+      {source != null && <ChatSourceIcon {...source} />}
       <span className="timestamp">{timestamp}</span>
       {badges.length > 0 && badges.map((src, i) => <img key={i} className="badge" alt="" src={src} />)}
       <span className="nickname" style={{ color: color }}>

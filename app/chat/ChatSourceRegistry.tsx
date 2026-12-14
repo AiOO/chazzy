@@ -1,5 +1,5 @@
 import { createContext, Dispatch, MutableRefObject, SetStateAction, useContext, useEffect } from 'react';
-import { Chat, PaidChat } from './types';
+import { Chat, ChatSourceInfo, PaidChat, Platform } from './types';
 
 export interface ChatSourceListRefs {
   pendingChatListRef: MutableRefObject<Chat[]>;
@@ -10,6 +10,7 @@ export interface ChatSourceRegistry {
   register: (chatSourceUid: string, listRefs: ChatSourceListRefs) => void;
   unregister: (chatSourceUid: string) => void;
   setChatList: Dispatch<SetStateAction<Chat[]>>;
+  setChatSourceInfo: (chatSourceUid: string, info: ChatSourceInfo) => void;
 }
 
 export const ChatSourceRegistryContext = createContext<ChatSourceRegistry | null>(null);
@@ -33,4 +34,17 @@ export function useRegisterChatSource(
     register(chatSourceUid, { pendingChatListRef, pendingPaidChatListRef });
     return () => unregister(chatSourceUid);
   }, [register, unregister, chatSourceUid, pendingChatListRef, pendingPaidChatListRef]);
+}
+
+export function useReportChatSourceInfo(
+  chatSourceUid: string,
+  platform: Platform,
+  name: string | undefined,
+  imageUrl: string | undefined,
+): void {
+  const { setChatSourceInfo } = useChatSourceRegistry();
+
+  useEffect(() => {
+    setChatSourceInfo(chatSourceUid, { platform, name, imageUrl });
+  }, [setChatSourceInfo, chatSourceUid, platform, name, imageUrl]);
 }

@@ -4,7 +4,7 @@ import { CSSProperties, ReactElement, useCallback, useEffect, useLayoutEffect, u
 import AfreecatvChatSource from '../afreecatv/AfreecatvChatSource';
 import { ChatSourceListRefs, ChatSourceRegistry, ChatSourceRegistryContext } from '../chat/ChatSourceRegistry';
 import { appendChatSource } from '../chat/chatSources';
-import { ChatSource } from '../chat/types';
+import { ChatSource, ChatSourceInfo } from '../chat/types';
 import useMergedList from '../chat/useMergedList';
 import ChzzkChatSource from '../chzzk/ChzzkChatSource';
 import TwitchChatSource from '../twitch/TwitchChatSource';
@@ -35,6 +35,24 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
   const endOfChatScrollRef = useRef<HTMLDivElement>(null);
   const paidChatScrollRef = useRef<HTMLDivElement>(null);
   const [paidChatStyle, setPaidChatStyle] = useState<CSSProperties>(undefined);
+
+  // 제거된 출처의 채팅도 화면에 남으므로, 출처 표시 정보는 출처를 제거해도 지우지 않는다.
+  const [chatSourceInfos, setChatSourceInfos] = useState<Record<string, ChatSourceInfo>>({});
+
+  const setChatSourceInfo = useCallback((chatSourceUid: string, info: ChatSourceInfo) => {
+    setChatSourceInfos((prev) => {
+      const current = prev[chatSourceUid];
+      if (
+        current != null &&
+        current.platform === info.platform &&
+        current.name === info.name &&
+        current.imageUrl === info.imageUrl
+      ) {
+        return prev;
+      }
+      return { ...prev, [chatSourceUid]: info };
+    });
+  }, []);
 
   const [chatSourceListRefs, setChatSourceListRefs] = useState<Record<string, ChatSourceListRefs>>({});
 
@@ -75,8 +93,8 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
   });
 
   const chatSourceRegistry = useMemo<ChatSourceRegistry>(
-    () => ({ register, unregister, setChatList }),
-    [register, unregister, setChatList],
+    () => ({ register, unregister, setChatList, setChatSourceInfo }),
+    [register, unregister, setChatList, setChatSourceInfo],
   );
 
   const handleAddChatSource = useCallback((chatSource: Omit<ChatSource, 'uid'>) => {
@@ -142,7 +160,16 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
             }}
             style={{ flex: 2, height: '100%', overflowY: 'scroll' }}
           >
-            {chatList.map((chat) => chat && <ChatRow key={`${chat.chatSourceUid}-${chat.uid}`} {...chat} />)}
+            {chatList.map(
+              (chat) =>
+                chat && (
+                  <ChatRow
+                    key={`${chat.chatSourceUid}-${chat.uid}`}
+                    {...chat}
+                    source={chatSourceInfos[chat.chatSourceUid]}
+                  />
+                ),
+            )}
             <div ref={endOfChatScrollRef} />
           </div>
           {hasChzzkChatSource && (
@@ -162,7 +189,11 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
                 <EmptyCheeseChatRow />
               ) : (
                 arrangedPaidChatList.map((paidChat) => (
-                  <CheeseChatRow key={`${paidChat.chatSourceUid}-${paidChat.uid}`} {...paidChat} />
+                  <CheeseChatRow
+                    key={`${paidChat.chatSourceUid}-${paidChat.uid}`}
+                    {...paidChat}
+                    source={chatSourceInfos[paidChat.chatSourceUid]}
+                  />
                 ))
               )}
             </div>

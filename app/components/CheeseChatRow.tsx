@@ -1,10 +1,11 @@
 import { Fragment, memo } from 'react';
 import urlRegexSafe from 'url-regex-safe';
-import { PaidChat } from '../chat/types';
+import { ChatSourceInfo, PaidChat } from '../chat/types';
+import ChatSourceIcon from './ChatSourceIcon';
 import CheeseIcon from './CheeseIcon';
 
-function CheeseChatRow(props: PaidChat) {
-  const { time, nickname, badges, emojis, message, payAmount } = props;
+function CheeseChatRow(props: PaidChat & { source?: ChatSourceInfo }) {
+  const { source, time, nickname, badges, emojis, message, payAmount } = props;
   const timestamp = (() => {
     const date = new Date(time);
     return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
@@ -26,6 +27,7 @@ function CheeseChatRow(props: PaidChat) {
   return (
     <div className={`cheese-chat-row ${tier}`}>
       <div className="content">
+        {source != null && <ChatSourceIcon {...source} />}
         <span className="timestamp">[{timestamp}]</span>
         <span className="message">
           {message.map((part, i) => (

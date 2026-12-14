@@ -1,6 +1,6 @@
 import { memo, ReactElement, useCallback } from 'react';
 import Status from '@/app/components/Status';
-import { useRegisterChatSource } from '@/app/chat/ChatSourceRegistry';
+import { useRegisterChatSource, useReportChatSourceInfo } from '@/app/chat/ChatSourceRegistry';
 import { ChatSource } from '@/app/chat/types';
 import useChatList from './useChatList';
 import useVideoInfo from './useVideoInfo';
@@ -18,6 +18,7 @@ function YoutubeChatSource({ chatSource, onRemove }: Props): ReactElement | null
 
   const { pendingChatListRef, pendingPaidChatListRef, viewerCount } = useChatList(uid, videoId);
   useRegisterChatSource(uid, pendingChatListRef, pendingPaidChatListRef);
+  useReportChatSourceInfo(uid, 'youtube', videoInfo?.channelName, videoInfo?.thumbnailUrl);
 
   if (videoInfo == null) {
     return null;
