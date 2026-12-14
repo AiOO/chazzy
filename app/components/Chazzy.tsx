@@ -3,6 +3,7 @@
 import { CSSProperties, ReactElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import AfreecatvChatSource from '../afreecatv/AfreecatvChatSource';
 import { ChatSourceListRefs, ChatSourceRegistry, ChatSourceRegistryContext } from '../chat/ChatSourceRegistry';
+import { getChatSourcesUrl } from '../chat/chatSourceQuery';
 import { appendChatSource } from '../chat/chatSources';
 import {
   deleteProfile,
@@ -47,10 +48,12 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [currentProfileUid, setCurrentProfileUid] = useState<string | null>(null);
   const [isProfileMissing, setProfileMissing] = useState<boolean>(false);
+  const [isProfileLoaded, setProfileLoaded] = useState<boolean>(false);
 
   useEffect(() => {
     const loadedProfiles = loadProfiles();
     setProfiles(loadedProfiles);
+    setProfileLoaded(true);
     if (profileUid == null) return;
     const profile = loadedProfiles.find(({ uid }) => uid === profileUid);
     if (profile == null) {
@@ -60,6 +63,11 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
     setCurrentProfileUid(profile.uid);
     setChatSources(profile.chatSources);
   }, []);
+
+  useEffect(() => {
+    if (!isProfileLoaded || currentProfileUid != null) return;
+    replaceUrl(getChatSourcesUrl(chatSources));
+  }, [chatSources, currentProfileUid, isProfileLoaded]);
 
   const currentProfile = profiles.find(({ uid }) => uid === currentProfileUid) ?? null;
   const isProfileChanged = currentProfile != null && !isSameChatSourceList(currentProfile.chatSources, chatSources);
@@ -85,7 +93,6 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
       setProfiles(deleteProfile(uid));
       if (uid === currentProfileUid) {
         setCurrentProfileUid(null);
-        replaceUrl(getProfileUrl(null));
       }
     },
     [currentProfileUid],

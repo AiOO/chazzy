@@ -55,9 +55,13 @@ function parseChatSourceUrl(url: URL): ParsedChatSource | { platform: Platform; 
   }
 }
 
-function normalizeChannelId(platform: Platform, channelId: string): string {
+export function normalizeChannelId(platform: Platform, channelId: string): string {
   // 트위치 채널 이름은 대소문자를 구분하지 않는다.
   return platform === 'twitch' ? channelId.toLowerCase() : channelId;
+}
+
+export function isValidChannelId(platform: Platform, channelId: string): boolean {
+  return channelIdPatterns[platform].pattern.test(channelId);
 }
 
 /**
