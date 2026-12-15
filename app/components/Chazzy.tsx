@@ -13,6 +13,12 @@ import {
   Profile,
   saveProfile,
 } from '../chat/profiles';
+import {
+  addRecentChatSource,
+  loadRecentChatSources,
+  RecentChatSource,
+  removeRecentChatSource,
+} from '../chat/recentChatSources';
 import { ChatSource, ChatSourceInfo } from '../chat/types';
 import useMergedList from '../chat/useMergedList';
 import ChzzkChatSource from '../chzzk/ChzzkChatSource';
@@ -175,6 +181,26 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
     setChatSources((prev) => prev.filter(({ uid }) => uid !== chatSourceUid));
   }, []);
 
+  const [recentChatSources, setRecentChatSources] = useState<RecentChatSource[]>([]);
+  const recordedChatSourceUidsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    setRecentChatSources(loadRecentChatSources());
+  }, []);
+
+  useEffect(() => {
+    chatSources.forEach(({ uid, platform, channelId }) => {
+      const info = chatSourceInfos[uid];
+      if (info?.name == null || recordedChatSourceUidsRef.current.has(uid)) return;
+      recordedChatSourceUidsRef.current.add(uid);
+      setRecentChatSources(addRecentChatSource({ platform, channelId, name: info.name, imageUrl: info.imageUrl }));
+    });
+  }, [chatSources, chatSourceInfos]);
+
+  const handleRemoveRecentChatSource = useCallback((chatSource: Pick<ChatSource, 'platform' | 'channelId'>) => {
+    setRecentChatSources(removeRecentChatSource(chatSource));
+  }, []);
+
   const hasChzzkChatSource = chatSources.some(({ platform }) => platform === 'chzzk');
 
   useEffect(() => {
@@ -303,7 +329,12 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
                   );
               }
             })}
-            <AddChannelButton chatSources={chatSources} onAddChatSource={handleAddChatSource} />
+            <AddChannelButton
+              chatSources={chatSources}
+              recentChatSources={recentChatSources}
+              onAddChatSource={handleAddChatSource}
+              onRemoveRecentChatSource={handleRemoveRecentChatSource}
+            />
           </div>
           <div className="divider" />
           <ChazzyMenu />

@@ -3,6 +3,7 @@ import {
   autoUpdate,
   FloatingPortal,
   offset,
+  shift,
   useClick,
   useDismiss,
   useFloating,
@@ -10,7 +11,10 @@ import {
 } from '@floating-ui/react';
 import { isSameChatSource } from '@/app/chat/chatSources';
 import parseChatSourceInput, { platformNames } from '@/app/chat/parseChatSourceInput';
+import { RecentChatSource } from '@/app/chat/recentChatSources';
 import { ChatSource, Platform, PLATFORMS } from '@/app/chat/types';
+import ChatSourceIcon from './ChatSourceIcon';
+import CloseIcon from './CloseIcon';
 import PlusIcon from './PlusIcon';
 
 const placeholders: Record<Platform, string> = {
@@ -22,11 +26,13 @@ const placeholders: Record<Platform, string> = {
 
 interface Props {
   chatSources: ChatSource[];
+  recentChatSources: RecentChatSource[];
   onAddChatSource: (chatSource: Omit<ChatSource, 'uid'>) => void;
+  onRemoveRecentChatSource: (chatSource: Pick<ChatSource, 'platform' | 'channelId'>) => void;
 }
 
 function AddChannelButton(props: Props): ReactElement {
-  const { chatSources, onAddChatSource } = props;
+  const { chatSources, recentChatSources, onAddChatSource, onRemoveRecentChatSource } = props;
 
   const [isOpened, setOpened] = useState<boolean>(false);
   const [platform, setPlatform] = useState<Platform>('chzzk');
@@ -46,7 +52,7 @@ function AddChannelButton(props: Props): ReactElement {
     open: isOpened,
     onOpenChange: handleOpenChange,
     whileElementsMounted: autoUpdate,
-    middleware: [offset(16)],
+    middleware: [offset(16), shift({ padding: 8 })],
   });
   const click = useClick(context);
   const dismiss = useDismiss(context);
@@ -116,6 +122,40 @@ function AddChannelButton(props: Props): ReactElement {
                 추가
               </button>
             </form>
+            {recentChatSources.length > 0 && (
+              <div className="recent-list">
+                <div className="title">최근 추가한 채널</div>
+                {recentChatSources.map((recent) => {
+                  const isAdded = chatSources.some((chatSource) => isSameChatSource(chatSource, recent));
+                  return (
+                    <div key={`${recent.platform}-${recent.channelId}`} className="recent-item">
+                      <button
+                        type="button"
+                        className="add"
+                        disabled={isAdded}
+                        title={isAdded ? '이미 추가된 채널입니다.' : undefined}
+                        onClick={() => {
+                          onAddChatSource({ platform: recent.platform, channelId: recent.channelId });
+                          handleOpenChange(false);
+                        }}
+                      >
+                        <ChatSourceIcon platform={recent.platform} name={recent.name} imageUrl={recent.imageUrl} />
+                        <span className="name">{recent.name}</span>
+                        <span className="platform">{platformNames[recent.platform]}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="remove"
+                        aria-label={`${recent.name} 최근 목록에서 제거`}
+                        onClick={() => onRemoveRecentChatSource(recent)}
+                      >
+                        <CloseIcon />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </FloatingPortal>
       )}

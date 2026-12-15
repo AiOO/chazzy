@@ -553,6 +553,91 @@ div#add-channel-container > form > button.submit:hover {
   background-color: rgba(255, 255, 255, 0.2);
 }
 
+div#add-channel-container > div.recent-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 2px solid rgba(255, 255, 255, 0.1);
+  font-size: 14px;
+}
+
+div#add-channel-container > div.recent-list > div.title {
+  padding: 4px 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+}
+
+div#add-channel-container > div.recent-list > div.recent-item {
+  display: flex;
+  align-items: center;
+}
+
+div#add-channel-container > div.recent-list > div.recent-item > button.add {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px;
+  background: none;
+  border: none;
+  color: white;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+div#add-channel-container > div.recent-list > div.recent-item > button.add:hover {
+  background-color: rgba(255, 255, 255, 0.125);
+}
+
+div#add-channel-container > div.recent-list > div.recent-item > button.add:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: none;
+}
+
+div#add-channel-container > div.recent-list > div.recent-item > button.add > .source-icon {
+  flex: none;
+  font-size: 20px;
+}
+
+div#add-channel-container > div.recent-list > div.recent-item > button.add > span.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+div#add-channel-container > div.recent-list > div.recent-item > button.add > span.platform {
+  flex: none;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+}
+
+div#add-channel-container > div.recent-list > div.recent-item > button.remove {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 4px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+}
+
+div#add-channel-container > div.recent-list > div.recent-item > button.remove:hover {
+  background-color: rgba(255, 255, 255, 0.125);
+  color: white;
+}
+
 div#menu-container {
   background-color: rgb(31, 31, 35);
   box-shadow: inset 0 1px 1px 0 hsla(0, 0%, 100%, 0.1), 0 0 1px 0 rgba(0, 0, 0, 0.7), 0 8px 20px 0 rgba(0, 0, 0, 0.5);
