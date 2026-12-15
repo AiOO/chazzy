@@ -1,10 +1,8 @@
 'use client';
 
-import { CSSProperties, ReactElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import AfreecatvChatSource from '../afreecatv/AfreecatvChatSource';
-import { ChatSourceListRefs, ChatSourceRegistry, ChatSourceRegistryContext } from '../chat/ChatSourceRegistry';
+import { ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getChatSourcesUrl } from '../chat/chatSourceQuery';
-import { appendChatSource } from '../chat/chatSources';
+import { appendChatSource, isSameChatSource } from '../chat/chatSources';
 import {
   deleteProfile,
   getProfileUrl,
@@ -19,17 +17,10 @@ import {
   RecentChatSource,
   removeRecentChatSource,
 } from '../chat/recentChatSources';
-import { ChatSource, ChatSourceInfo } from '../chat/types';
-import useMergedList from '../chat/useMergedList';
-import ChzzkChatSource from '../chzzk/ChzzkChatSource';
-import TwitchChatSource from '../twitch/TwitchChatSource';
+import { ChatPane, ChatSource, ChatSourceInfo } from '../chat/types';
 import createUid from '../utils/createUid';
-import YoutubeChatSource from '../youtube/YoutubeChatSource';
-import AddChannelButton from './AddChannelButton';
-import ChatRow from './ChatRow';
+import ChatPaneView from './ChatPaneView';
 import ChazzyMenu from './ChazzyMenu';
-import CheeseChatRow from './CheeseChatRow';
-import EmptyCheeseChatRow from './EmptyCheeseChatRow';
 import ProfileButton from './ProfileButton';
 import './styles.css';
 
@@ -45,10 +36,18 @@ function replaceUrl(url: string): void {
 export default function Chazzy(props: ChazzyProps): ReactElement {
   const { initialChatSources, profileUid } = props;
 
-  const [chatSources, setChatSources] = useState<ChatSource[]>(() =>
-    initialChatSources
-      .reduce<Omit<ChatSource, 'uid'>[]>(appendChatSource, [])
-      .map((chatSource) => ({ ...chatSource, uid: createUid() })),
+  const [chatPanes, setChatPanes] = useState<ChatPane[]>(() => [
+    {
+      uid: createUid(),
+      chatSources: initialChatSources
+        .reduce<Omit<ChatSource, 'uid'>[]>(appendChatSource, [])
+        .map((chatSource) => ({ ...chatSource, uid: createUid() })),
+    },
+  ]);
+
+  const chatSources = useMemo(
+    () => chatPanes.reduce<ChatSource[]>((all, chatPane) => all.concat(chatPane.chatSources), []),
+    [chatPanes],
   );
 
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -67,7 +66,7 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
       return;
     }
     setCurrentProfileUid(profile.uid);
-    setChatSources(profile.chatSources);
+    setChatPanes((prev) => [{ ...prev[0], chatSources: profile.chatSources }]);
   }, []);
 
   useEffect(() => {
@@ -104,12 +103,6 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
     [currentProfileUid],
   );
 
-  const isChatAutoScrollEnabledRef = useRef<boolean>(true);
-  const chatScrollRef = useRef<HTMLDivElement>(null);
-  const endOfChatScrollRef = useRef<HTMLDivElement>(null);
-  const paidChatScrollRef = useRef<HTMLDivElement>(null);
-  const [paidChatStyle, setPaidChatStyle] = useState<CSSProperties>(undefined);
-
   // 제거된 출처의 채팅도 화면에 남으므로, 출처 표시 정보는 출처를 제거해도 지우지 않는다.
   const [chatSourceInfos, setChatSourceInfos] = useState<Record<string, ChatSourceInfo>>({});
 
@@ -128,57 +121,32 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
     });
   }, []);
 
-  const [chatSourceListRefs, setChatSourceListRefs] = useState<Record<string, ChatSourceListRefs>>({});
-
-  const register = useCallback((chatSourceUid: string, listRefs: ChatSourceListRefs) => {
-    setChatSourceListRefs((prev) => ({ ...prev, [chatSourceUid]: listRefs }));
-  }, []);
-
-  const unregister = useCallback((chatSourceUid: string) => {
-    setChatSourceListRefs((prev) => {
-      if (!(chatSourceUid in prev)) return prev;
-      const next = { ...prev };
-      delete next[chatSourceUid];
-      return next;
+  const handleAddChatSource = useCallback((chatPaneUid: string, chatSource: Omit<ChatSource, 'uid'>) => {
+    setChatPanes((prev) => {
+      if (prev.some((chatPane) => chatPane.chatSources.some((existing) => isSameChatSource(existing, chatSource)))) {
+        return prev;
+      }
+      const uid = createUid();
+      return prev.map((chatPane) =>
+        chatPane.uid === chatPaneUid
+          ? { ...chatPane, chatSources: [...chatPane.chatSources, { ...chatSource, uid }] }
+          : chatPane,
+      );
     });
   }, []);
 
-  const pendingChatListRefs = useMemo(
-    () => Object.values(chatSourceListRefs).map(({ pendingChatListRef }) => pendingChatListRef),
-    [chatSourceListRefs],
-  );
-
-  const pendingPaidChatListRefs = useMemo(
-    () =>
-      Object.values(chatSourceListRefs)
-        .map(({ pendingPaidChatListRef }) => pendingPaidChatListRef)
-        .filter((pendingPaidChatListRef) => pendingPaidChatListRef != null),
-    [chatSourceListRefs],
-  );
-
-  const { list: chatList, setList: setChatList } = useMergedList({
-    pendingListRefs: pendingChatListRefs,
-    maxLength: 1000,
-  });
-
-  const { list: paidChatList } = useMergedList({
-    pendingListRefs: pendingPaidChatListRefs,
-    maxLength: 10,
-  });
-
-  const chatSourceRegistry = useMemo<ChatSourceRegistry>(
-    () => ({ register, unregister, setChatList, setChatSourceInfo }),
-    [register, unregister, setChatList, setChatSourceInfo],
-  );
-
-  const handleAddChatSource = useCallback((chatSource: Omit<ChatSource, 'uid'>) => {
-    const uid = createUid();
-    setChatSources((prev) => appendChatSource(prev, { ...chatSource, uid }));
+  const handleAddChatPane = useCallback(() => {
+    setChatPanes((prev) => [...prev, { uid: createUid(), chatSources: [] }]);
   }, []);
 
   const handleRemoveChatSource = useCallback((chatSourceUid: string) => {
     // 이미 표시된 채팅은 남겨두고, 대기 중인 채팅은 출처 등록 해제와 함께 버린다.
-    setChatSources((prev) => prev.filter(({ uid }) => uid !== chatSourceUid));
+    setChatPanes((prev) =>
+      prev.map((chatPane) => ({
+        ...chatPane,
+        chatSources: chatPane.chatSources.filter(({ uid }) => uid !== chatSourceUid),
+      })),
+    );
   }, []);
 
   const [recentChatSources, setRecentChatSources] = useState<RecentChatSource[]>([]);
@@ -201,145 +169,47 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
     setRecentChatSources(removeRecentChatSource(chatSource));
   }, []);
 
-  const hasChzzkChatSource = chatSources.some(({ platform }) => platform === 'chzzk');
-
-  useEffect(() => {
-    if (isChatAutoScrollEnabledRef.current && endOfChatScrollRef.current != null) {
-      endOfChatScrollRef.current.scrollIntoView();
-    }
-  }, [chatList, paidChatList]);
-
-  const handleChatScroll = useCallback(() => {
-    if (chatScrollRef.current == null) return;
-    isChatAutoScrollEnabledRef.current =
-      chatScrollRef.current.scrollHeight <= chatScrollRef.current.scrollTop + chatScrollRef.current.clientHeight + 120;
-  }, []);
-
-  const handlePaidChatScroll = useCallback(() => {
-    if (paidChatScrollRef.current == null) return;
-    const isTop = paidChatScrollRef.current.scrollTop <= 0;
-    const isBottom =
-      paidChatScrollRef.current.scrollTop >=
-      paidChatScrollRef.current.scrollHeight - paidChatScrollRef.current.clientHeight;
-    setPaidChatStyle({
-      maskImage: `linear-gradient(to bottom, ${isTop ? 'red' : 'transparent'} 0, red 1em calc(100% - 1em), ${isBottom ? 'red' : 'transparent'} 100%)`,
-    });
-  }, []);
-
-  useLayoutEffect(() => {
-    handlePaidChatScroll();
-  }, [paidChatList]);
-
-  const arrangedPaidChatList = useMemo(() => {
-    const copied = paidChatList.filter((paidChat) => new Date().getTime() - paidChat.time < 60 * 5 * 1000);
-    copied.reverse();
-    return copied;
-  }, [paidChatList]);
-
   return (
-    <ChatSourceRegistryContext.Provider value={chatSourceRegistry}>
-      <div id="chazzy-container">
-        <div id="chat-container">
-          <div
-            id="chat-list-container"
-            ref={(ref) => {
-              if (ref == null) return;
-              if (chatScrollRef.current != null) {
-                chatScrollRef.current.removeEventListener('wheel', handleChatScroll);
-                chatScrollRef.current.removeEventListener('touchmove', handleChatScroll);
-              }
-              ref.addEventListener('wheel', handleChatScroll);
-              ref.addEventListener('touchmove', handleChatScroll);
-              chatScrollRef.current = ref;
-            }}
-            style={{ flex: 2, height: '100%', overflowY: 'scroll' }}
-          >
-            {chatList.map(
-              (chat) =>
-                chat && (
-                  <ChatRow
-                    key={`${chat.chatSourceUid}-${chat.uid}`}
-                    {...chat}
-                    source={chatSourceInfos[chat.chatSourceUid]}
+    <div id="chazzy-container">
+      <div className="chat-pane-list">
+        {chatPanes.map((chatPane, i) => (
+          <ChatPaneView
+            key={chatPane.uid}
+            chatPane={chatPane}
+            allChatSources={chatSources}
+            chatSourceInfos={chatSourceInfos}
+            recentChatSources={recentChatSources}
+            setChatSourceInfo={setChatSourceInfo}
+            onAddChatSource={handleAddChatSource}
+            onRemoveChatSource={handleRemoveChatSource}
+            onRemoveRecentChatSource={handleRemoveRecentChatSource}
+            statusBarStart={
+              i === 0 && (
+                <>
+                  <ProfileButton
+                    profiles={profiles}
+                    currentProfile={currentProfile}
+                    isProfileChanged={isProfileChanged}
+                    isProfileMissing={isProfileMissing}
+                    onSaveAsProfile={handleSaveAsProfile}
+                    onSaveProfile={handleSaveProfile}
+                    onDeleteProfile={handleDeleteProfile}
                   />
-                ),
-            )}
-            <div ref={endOfChatScrollRef} />
-          </div>
-          {hasChzzkChatSource && (
-            <div
-              id="cheese-chat-list-container"
-              ref={(ref) => {
-                if (ref == null) return;
-                if (paidChatScrollRef.current != null) {
-                  paidChatScrollRef.current.removeEventListener('scroll', handlePaidChatScroll);
-                }
-                ref.addEventListener('scroll', handlePaidChatScroll);
-                paidChatScrollRef.current = ref;
-              }}
-              style={paidChatStyle}
-            >
-              {arrangedPaidChatList.length === 0 ? (
-                <EmptyCheeseChatRow />
-              ) : (
-                arrangedPaidChatList.map((paidChat) => (
-                  <CheeseChatRow
-                    key={`${paidChat.chatSourceUid}-${paidChat.uid}`}
-                    {...paidChat}
-                    source={chatSourceInfos[paidChat.chatSourceUid]}
-                  />
-                ))
-              )}
-            </div>
-          )}
-        </div>
-        <div id="status-container">
-          <ProfileButton
-            profiles={profiles}
-            currentProfile={currentProfile}
-            isProfileChanged={isProfileChanged}
-            isProfileMissing={isProfileMissing}
-            onSaveAsProfile={handleSaveAsProfile}
-            onSaveProfile={handleSaveProfile}
-            onDeleteProfile={handleDeleteProfile}
+                  <div className="divider" />
+                </>
+              )
+            }
+            statusBarEnd={
+              i === chatPanes.length - 1 && (
+                <>
+                  <div className="divider" />
+                  <ChazzyMenu onAddChatPane={handleAddChatPane} />
+                </>
+              )
+            }
           />
-          <div className="divider" />
-          <div className="status-list">
-            {chatSources.map((chatSource) => {
-              switch (chatSource.platform) {
-                case 'chzzk':
-                  return (
-                    <ChzzkChatSource key={chatSource.uid} chatSource={chatSource} onRemove={handleRemoveChatSource} />
-                  );
-                case 'twitch':
-                  return (
-                    <TwitchChatSource key={chatSource.uid} chatSource={chatSource} onRemove={handleRemoveChatSource} />
-                  );
-                case 'afreecatv':
-                  return (
-                    <AfreecatvChatSource
-                      key={chatSource.uid}
-                      chatSource={chatSource}
-                      onRemove={handleRemoveChatSource}
-                    />
-                  );
-                case 'youtube':
-                  return (
-                    <YoutubeChatSource key={chatSource.uid} chatSource={chatSource} onRemove={handleRemoveChatSource} />
-                  );
-              }
-            })}
-            <AddChannelButton
-              chatSources={chatSources}
-              recentChatSources={recentChatSources}
-              onAddChatSource={handleAddChatSource}
-              onRemoveRecentChatSource={handleRemoveRecentChatSource}
-            />
-          </div>
-          <div className="divider" />
-          <ChazzyMenu />
-        </div>
+        ))}
       </div>
-    </ChatSourceRegistryContext.Provider>
+    </div>
   );
 }

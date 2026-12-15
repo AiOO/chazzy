@@ -1,0 +1,247 @@
+import {
+  CSSProperties,
+  ReactElement,
+  ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import AfreecatvChatSource from '../afreecatv/AfreecatvChatSource';
+import { ChatSourceListRefs, ChatSourceRegistry, ChatSourceRegistryContext } from '../chat/ChatSourceRegistry';
+import { RecentChatSource } from '../chat/recentChatSources';
+import { ChatPane, ChatSource, ChatSourceInfo } from '../chat/types';
+import useMergedList from '../chat/useMergedList';
+import ChzzkChatSource from '../chzzk/ChzzkChatSource';
+import TwitchChatSource from '../twitch/TwitchChatSource';
+import YoutubeChatSource from '../youtube/YoutubeChatSource';
+import AddChannelButton from './AddChannelButton';
+import ChatRow from './ChatRow';
+import CheeseChatRow from './CheeseChatRow';
+import EmptyCheeseChatRow from './EmptyCheeseChatRow';
+
+const NARROW_CHAT_PANE_WIDTH = 800;
+
+interface Props {
+  chatPane: ChatPane;
+  allChatSources: ChatSource[];
+  chatSourceInfos: Record<string, ChatSourceInfo>;
+  recentChatSources: RecentChatSource[];
+  setChatSourceInfo: (chatSourceUid: string, info: ChatSourceInfo) => void;
+  onAddChatSource: (chatPaneUid: string, chatSource: Omit<ChatSource, 'uid'>) => void;
+  onRemoveChatSource: (chatSourceUid: string) => void;
+  onRemoveRecentChatSource: (chatSource: Pick<ChatSource, 'platform' | 'channelId'>) => void;
+  statusBarStart?: ReactNode;
+  statusBarEnd?: ReactNode;
+}
+
+export default function ChatPaneView(props: Props): ReactElement {
+  const {
+    chatPane,
+    allChatSources,
+    chatSourceInfos,
+    recentChatSources,
+    setChatSourceInfo,
+    onAddChatSource,
+    onRemoveChatSource,
+    onRemoveRecentChatSource,
+    statusBarStart,
+    statusBarEnd,
+  } = props;
+  const { uid: chatPaneUid, chatSources } = chatPane;
+
+  const chatPaneRef = useRef<HTMLDivElement>(null);
+  const [isNarrow, setNarrow] = useState<boolean>(false);
+
+  useEffect(() => {
+    const chatPaneElement = chatPaneRef.current;
+    if (chatPaneElement == null) return;
+    const resizeObserver = new ResizeObserver(([entry]) => {
+      setNarrow(entry.contentRect.width < NARROW_CHAT_PANE_WIDTH);
+    });
+    resizeObserver.observe(chatPaneElement);
+    return () => resizeObserver.disconnect();
+  }, []);
+
+  const isChatAutoScrollEnabledRef = useRef<boolean>(true);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+  const endOfChatScrollRef = useRef<HTMLDivElement>(null);
+  const paidChatScrollRef = useRef<HTMLDivElement>(null);
+  const [paidChatStyle, setPaidChatStyle] = useState<CSSProperties>(undefined);
+
+  const [chatSourceListRefs, setChatSourceListRefs] = useState<Record<string, ChatSourceListRefs>>({});
+
+  const register = useCallback((chatSourceUid: string, listRefs: ChatSourceListRefs) => {
+    setChatSourceListRefs((prev) => ({ ...prev, [chatSourceUid]: listRefs }));
+  }, []);
+
+  const unregister = useCallback((chatSourceUid: string) => {
+    setChatSourceListRefs((prev) => {
+      if (!(chatSourceUid in prev)) return prev;
+      const next = { ...prev };
+      delete next[chatSourceUid];
+      return next;
+    });
+  }, []);
+
+  const pendingChatListRefs = useMemo(
+    () => Object.values(chatSourceListRefs).map(({ pendingChatListRef }) => pendingChatListRef),
+    [chatSourceListRefs],
+  );
+
+  const pendingPaidChatListRefs = useMemo(
+    () =>
+      Object.values(chatSourceListRefs)
+        .map(({ pendingPaidChatListRef }) => pendingPaidChatListRef)
+        .filter((pendingPaidChatListRef) => pendingPaidChatListRef != null),
+    [chatSourceListRefs],
+  );
+
+  const { list: chatList, setList: setChatList } = useMergedList({
+    pendingListRefs: pendingChatListRefs,
+    maxLength: 1000,
+  });
+
+  const { list: paidChatList } = useMergedList({
+    pendingListRefs: pendingPaidChatListRefs,
+    maxLength: 10,
+  });
+
+  const chatSourceRegistry = useMemo<ChatSourceRegistry>(
+    () => ({ register, unregister, setChatList, setChatSourceInfo }),
+    [register, unregister, setChatList, setChatSourceInfo],
+  );
+
+  const handleAddChatSource = useCallback(
+    (chatSource: Omit<ChatSource, 'uid'>) => onAddChatSource(chatPaneUid, chatSource),
+    [chatPaneUid, onAddChatSource],
+  );
+
+  const hasChzzkChatSource = chatSources.some(({ platform }) => platform === 'chzzk');
+
+  useEffect(() => {
+    if (isChatAutoScrollEnabledRef.current && endOfChatScrollRef.current != null) {
+      endOfChatScrollRef.current.scrollIntoView();
+    }
+  }, [chatList, paidChatList]);
+
+  const handleChatScroll = useCallback(() => {
+    if (chatScrollRef.current == null) return;
+    isChatAutoScrollEnabledRef.current =
+      chatScrollRef.current.scrollHeight <= chatScrollRef.current.scrollTop + chatScrollRef.current.clientHeight + 120;
+  }, []);
+
+  const handlePaidChatScroll = useCallback(() => {
+    if (paidChatScrollRef.current == null) return;
+    const isTop = paidChatScrollRef.current.scrollTop <= 0;
+    const isBottom =
+      paidChatScrollRef.current.scrollTop >=
+      paidChatScrollRef.current.scrollHeight - paidChatScrollRef.current.clientHeight;
+    setPaidChatStyle({
+      maskImage: `linear-gradient(to bottom, ${isTop ? 'red' : 'transparent'} 0, red 1em calc(100% - 1em), ${isBottom ? 'red' : 'transparent'} 100%)`,
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    handlePaidChatScroll();
+  }, [paidChatList]);
+
+  const arrangedPaidChatList = useMemo(() => {
+    const copied = paidChatList.filter((paidChat) => new Date().getTime() - paidChat.time < 60 * 5 * 1000);
+    copied.reverse();
+    return copied;
+  }, [paidChatList]);
+
+  return (
+    <ChatSourceRegistryContext.Provider value={chatSourceRegistry}>
+      <div ref={chatPaneRef} className={isNarrow ? 'chat-pane narrow' : 'chat-pane'}>
+        <div className="chat-container">
+          <div
+            className="chat-list-container"
+            ref={(ref) => {
+              if (ref == null) return;
+              if (chatScrollRef.current != null) {
+                chatScrollRef.current.removeEventListener('wheel', handleChatScroll);
+                chatScrollRef.current.removeEventListener('touchmove', handleChatScroll);
+              }
+              ref.addEventListener('wheel', handleChatScroll);
+              ref.addEventListener('touchmove', handleChatScroll);
+              chatScrollRef.current = ref;
+            }}
+            style={{ flex: 2, height: '100%', overflowY: 'scroll' }}
+          >
+            {chatList.map(
+              (chat) =>
+                chat && (
+                  <ChatRow
+                    key={`${chat.chatSourceUid}-${chat.uid}`}
+                    {...chat}
+                    source={chatSourceInfos[chat.chatSourceUid]}
+                  />
+                ),
+            )}
+            <div ref={endOfChatScrollRef} />
+          </div>
+          {hasChzzkChatSource && (
+            <div
+              className="cheese-chat-list-container"
+              ref={(ref) => {
+                if (ref == null) return;
+                if (paidChatScrollRef.current != null) {
+                  paidChatScrollRef.current.removeEventListener('scroll', handlePaidChatScroll);
+                }
+                ref.addEventListener('scroll', handlePaidChatScroll);
+                paidChatScrollRef.current = ref;
+              }}
+              style={paidChatStyle}
+            >
+              {arrangedPaidChatList.length === 0 ? (
+                <EmptyCheeseChatRow />
+              ) : (
+                arrangedPaidChatList.map((paidChat) => (
+                  <CheeseChatRow
+                    key={`${paidChat.chatSourceUid}-${paidChat.uid}`}
+                    {...paidChat}
+                    source={chatSourceInfos[paidChat.chatSourceUid]}
+                  />
+                ))
+              )}
+            </div>
+          )}
+        </div>
+        <div className="status-container">
+          {statusBarStart}
+          <div className="status-list">
+            {chatSources.map((chatSource) => {
+              switch (chatSource.platform) {
+                case 'chzzk':
+                  return <ChzzkChatSource key={chatSource.uid} chatSource={chatSource} onRemove={onRemoveChatSource} />;
+                case 'twitch':
+                  return (
+                    <TwitchChatSource key={chatSource.uid} chatSource={chatSource} onRemove={onRemoveChatSource} />
+                  );
+                case 'afreecatv':
+                  return (
+                    <AfreecatvChatSource key={chatSource.uid} chatSource={chatSource} onRemove={onRemoveChatSource} />
+                  );
+                case 'youtube':
+                  return (
+                    <YoutubeChatSource key={chatSource.uid} chatSource={chatSource} onRemove={onRemoveChatSource} />
+                  );
+              }
+            })}
+            <AddChannelButton
+              chatSources={allChatSources}
+              recentChatSources={recentChatSources}
+              onAddChatSource={handleAddChatSource}
+              onRemoveRecentChatSource={onRemoveRecentChatSource}
+            />
+          </div>
+          {statusBarEnd}
+        </div>
+      </div>
+    </ChatSourceRegistryContext.Provider>
+  );
+}

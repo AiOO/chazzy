@@ -11,8 +11,15 @@ import {
 import MoreIcon from '@/app/components/MoreIcon';
 import DiscordIcon from '@/app/components/DiscordIcon';
 import HelpIcon from '@/app/components/HelpIcon';
+import AddChatPaneIcon from './AddChatPaneIcon';
 
-function ChazzyMenu(): ReactElement {
+interface Props {
+  onAddChatPane: () => void;
+}
+
+function ChazzyMenu(props: Props): ReactElement {
+  const { onAddChatPane } = props;
+
   const [isMenuOpened, setMenuOpened] = useState<boolean>(false);
   const { refs, floatingStyles, context } = useFloating({
     placement: 'top-end',
@@ -29,6 +36,18 @@ function ChazzyMenu(): ReactElement {
     () => (
       <div id="menu-container" ref={refs.setFloating} style={floatingStyles} {...getFloatingProps()}>
         <div className="menu-list">
+          <button
+            type="button"
+            className="menu-item"
+            onClick={() => {
+              onAddChatPane();
+              setMenuOpened(false);
+            }}
+          >
+            <AddChatPaneIcon />
+            채팅창 추가
+          </button>
+          <div className="divider" />
           <a className="menu-item" href="https://blog.aioo.ooo/chazzy/" target="_blank">
             <HelpIcon />
             Chazzy 도움말
@@ -40,7 +59,7 @@ function ChazzyMenu(): ReactElement {
         </div>
       </div>
     ),
-    [refs, floatingStyles, getFloatingProps],
+    [refs, floatingStyles, getFloatingProps, onAddChatPane],
   );
 
   return (

@@ -12,6 +12,11 @@ export interface ChatSource {
   channelId: string;
 }
 
+export interface ChatPane {
+  uid: string;
+  chatSources: ChatSource[];
+}
+
 export interface ChatSourceInfo {
   platform: Platform;
   name?: string;
