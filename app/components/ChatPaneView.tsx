@@ -211,9 +211,9 @@ export default function ChatPaneView(props: Props): ReactElement {
             </div>
           )}
         </div>
-        <div className="status-container">
+        <div className="flex items-center justify-center gap-2 bg-surface p-2 text-white shadow-bar">
           {statusBarStart}
-          <div className="status-list">
+          <div className="flex min-h-10 min-w-0 flex-1 items-center gap-2 overflow-x-auto overflow-y-hidden [scrollbar-width:thin] [&>:first-child]:ml-auto [&>:last-child]:mr-auto">
             {chatSources.map((chatSource) => {
               switch (chatSource.platform) {
                 case 'chzzk':

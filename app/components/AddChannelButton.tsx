@@ -151,7 +151,7 @@ function AddChannelButton(props: Props): ReactElement {
                     <div key={`${recent.platform}-${recent.channelId}`} className="flex items-center">
                       <button
                         type="button"
-                        className="flex min-w-0 flex-1 items-center gap-2 px-1 py-1.5 text-left text-white hover:bg-white/[.125] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent [&>.source-icon]:flex-none [&>.source-icon]:text-[20px]"
+                        className="flex min-w-0 flex-1 items-center gap-2 px-1 py-1.5 text-left text-white hover:bg-white/[.125] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent"
                         disabled={isAdded}
                         title={isAdded ? '이미 추가된 채널입니다.' : undefined}
                         onClick={() => {
@@ -159,7 +159,12 @@ function AddChannelButton(props: Props): ReactElement {
                           handleOpenChange(false);
                         }}
                       >
-                        <ChatSourceIcon platform={recent.platform} name={recent.name} imageUrl={recent.imageUrl} />
+                        <ChatSourceIcon
+                          className="flex-none text-[20px]"
+                          platform={recent.platform}
+                          name={recent.name}
+                          imageUrl={recent.imageUrl}
+                        />
                         <span className="min-w-0 flex-1 truncate">{recent.name}</span>
                         <span className="flex-none text-[12px] text-white/50">{platformNames[recent.platform]}</span>
                       </button>

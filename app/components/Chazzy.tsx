@@ -20,6 +20,7 @@ import {
 import { ChatPane, ChatSource, ChatSourceInfo } from '../chat/types';
 import createUid from '../utils/createUid';
 import ChatPaneView from './ChatPaneView';
+import { barDividerClassName } from './classNames';
 import ChazzyMenu from './ChazzyMenu';
 import ProfileButton from './ProfileButton';
 import './styles.css';
@@ -195,14 +196,14 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
                     onSaveProfile={handleSaveProfile}
                     onDeleteProfile={handleDeleteProfile}
                   />
-                  <div className="divider" />
+                  <div className={barDividerClassName} />
                 </>
               )
             }
             statusBarEnd={
               i === chatPanes.length - 1 && (
                 <>
-                  <div className="divider" />
+                  <div className={barDividerClassName} />
                   <ChazzyMenu onAddChatPane={handleAddChatPane} />
                 </>
               )

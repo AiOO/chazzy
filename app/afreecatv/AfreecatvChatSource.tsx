@@ -1,4 +1,5 @@
 import { memo, ReactElement, useCallback } from 'react';
+import { barDividerClassName } from '@/app/components/classNames';
 import Status from '@/app/components/Status';
 import { useRegisterChatSource, useReportChatSourceInfo } from '@/app/chat/ChatSourceRegistry';
 import { ChatSource } from '@/app/chat/types';
@@ -37,7 +38,7 @@ function AfreecatvChatSource({ chatSource, onRemove }: Props): ReactElement | nu
         onRemove={handleRemove}
         isLive={station.broad != null}
       />
-      <div className="divider" />
+      <div className={barDividerClassName} />
     </>
   );
 }

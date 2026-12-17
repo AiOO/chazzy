@@ -1,4 +1,5 @@
 import { memo, ReactElement, useCallback } from 'react';
+import { barDividerClassName } from '@/app/components/classNames';
 import Status from '@/app/components/Status';
 import { useRegisterChatSource, useReportChatSourceInfo } from '@/app/chat/ChatSourceRegistry';
 import { ChatSource } from '@/app/chat/types';
@@ -35,7 +36,7 @@ function YoutubeChatSource({ chatSource, onRemove }: Props): ReactElement | null
         onRemove={handleRemove}
         isLive={videoInfo.isLive}
       />
-      <div className="divider" />
+      <div className={barDividerClassName} />
     </>
   );
 }
