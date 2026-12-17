@@ -1,4 +1,10 @@
-export type Platform = 'chzzk' | 'twitch' | 'afreecatv' | 'youtube';
+export const PLATFORMS = ['chzzk', 'twitch', 'afreecatv', 'youtube'] as const;
+
+export type Platform = (typeof PLATFORMS)[number];
+
+export function isPlatform(value: unknown): value is Platform {
+  return (PLATFORMS as readonly unknown[]).includes(value);
+}
 
 export interface ChatSource {
   uid: string;

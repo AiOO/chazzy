@@ -1,9 +1,8 @@
 import { memo, ReactElement, useMemo } from 'react';
-
-type Provider = 'chzzk' | 'twitch' | 'afreecatv' | 'youtube';
+import { Platform } from '@/app/chat/types';
 
 interface Props {
-  provider: Provider;
+  provider: Platform;
   channelName: string;
   channelImageUrl: string;
   liveCategoryValue?: string;
