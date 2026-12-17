@@ -8,14 +8,14 @@ Chazzy is a real-time chat aggregation overlay for multi-platform streamers. It 
 
 ### Testing the Overlay
 
-Access the overlay via dynamic route: `http://localhost:3000/{channelId}`
+Open `http://localhost:3000/` for an empty overlay and add channels with the `+` button in the status bar (channel URL or ID). Any number of channels per platform can be open, split across side-by-side chat panes.
 
-**URL Pattern**: `/{chzzkId}-{twitchId}-{afreecatvId}-{youtubeVideoId}`
+URL forms (all handled by `app/page.tsx` unless noted):
+- `/?p=chzzk:<id>,twitch:<name>&p=youtube:<videoId>`: one `p` per chat pane, `<platform>:<id>` entries separated by `,`; an empty pane is `p=`. Platforms are `chzzk`, `twitch`, `afreecatv`, `youtube` (YouTube takes a live **video** ID).
+- `/?profile=<uid>`: opens a profile saved in localStorage.
+- `/{chzzkId}-{twitchId}-{afreecatvId}-{youtubeVideoId}`: legacy order-based link (`app/[channelId]/page.tsx`), use `-` to omit a platform (e.g. `-twitchUsername--`). Opened as a single pane.
 
-Examples:
-- Single platform: `chzzkChannelId---` or `-twitchUsername--` or `--afreecatvId-` or `---youtubeVideoId`
-- Multi-platform: `chzzkId-twitchName-afreecatvId-youtubeVideoId`
-- Any combination works (IDs are flexible, use `-` to omit platforms)
+While no profile is open, the address is rewritten to the `p=` form after mount and on every change, so legacy links switch to it.
 
 ## Architecture Overview
 
@@ -27,46 +27,82 @@ Each platform module (`app/chzzk/`, `app/twitch/`, `app/afreecatv/`, `app/youtub
 - **useChatList.ts**: Real-time connection (WebSocket or SSE) + message parsing
 - **useChannel.ts / useUser.ts / useStation.ts / useVideoInfo.ts**: Metadata fetching
 - **parser/** (if needed): Protocol parsing logic (Twitch IRC, AfreecaTV binary)
+- **{Platform}ChatSource.tsx** (`ChzzkChatSource`, `TwitchChatSource`, `AfreecatvChatSource`, `YoutubeChatSource`): one instance per open channel. Runs that channel's hooks, registers its pending lists with the pane's registry, reports its name/image, handles message deletion, and renders its status chip (`Status`) followed by a divider. Renders nothing until channel metadata loads.
 
-All platforms convert their native message types to the unified `Chat` interface defined in `app/chat/types.ts`.
+All platforms convert their native message types to the unified `Chat` interface defined in `app/chat/types.ts`. Hooks take the chat source `uid` and stamp it on every chat as `chatSourceUid`.
+
+Clients shared across sources are module-level singletons: the YouTube Innertube client (`app/youtube/useInnertube.ts`) and Twitch global badges (`app/twitch/useGlobalBadges.ts`).
+
+### Data Model (`app/chat/types.ts`)
+
+- **`ChatSource`** `{ uid, platform, channelId }`: one open channel. `uid` comes from `createUid()` (`app/utils/createUid.ts`) and is kept across reloads via profiles. `channelId` is the Chzzk channel ID, Twitch login, SOOP BJ ID, or YouTube video ID.
+- **`ChatPane`** `{ uid, chatSources }`: one chat column. A source belongs to exactly one pane, and the same platform + channel ID cannot be open twice anywhere (`isSameChatSource` / `appendChatSource` in `app/chat/chatSources.ts`).
+- **`Chat`** carries `chatSourceUid`; React keys are `${chatSourceUid}-${uid}` because message ids are only unique per source.
+- **`PaidChat`** (`Chat` + `payAmount`): shared by Chzzk Cheese and YouTube Super Chat.
+- **`ChatSourceInfo`** `{ platform, name, imageUrl }`: reported by each source component and used for the source icon on chat rows. Kept after the source is removed, because its chats stay on screen.
+- **`ClearMessage`**: deletion requests scoped by `chatSourceUid`.
 
 ### Real-Time Message Processing Pipeline
 
 ```
-Platform WebSocket → Protocol Parser → Chat Type Converter
+Platform WebSocket → Protocol Parser → Chat Type Converter ({Platform}ChatSource hooks)
     ↓
-Pending List (useRef) → useMergedList Hook (batching + sorting)
+Pending List (useRef) → registered with the pane's ChatSourceRegistry
     ↓
-React State → Memoized Components → UI Rendering
+useMergedList per pane (batching + sorting) → React State → Memoized Components
 ```
 
+**Registry**: `app/chat/ChatSourceRegistry.tsx`
+- `ChatPaneView` provides `ChatSourceRegistryContext` with `register`, `unregister`, `setChatList` and `setChatSourceInfo`.
+- `useRegisterChatSource(uid, pendingChatListRef, pendingPaidChatListRef?)` adds a source's refs on mount and removes them on unmount; pending chats of a removed source are dropped, already shown chats stay.
+- `useReportChatSourceInfo(uid, platform, name, imageUrl)` reports display info.
+- Deletion handlers call `setChatList` to mark chats in the pane's merged list, matching on `chatSourceUid`.
+
 **Key File**: `app/chat/useMergedList.ts`
-- Merges multiple platform chat streams
+- Merges the pending lists registered in one pane
 - Smart batching: exponential backoff when messages are fast (2→4→8→16 per cycle)
 - Releases all pending messages at once when slow (>1s gap)
 - Maintains chronological order by timestamp across platforms
-- Caps at 1000 regular chats, 10 paid chats
+- Caps at 1000 regular chats, 10 paid chats (per pane)
 
 ### Main Component Orchestration
 
-**`app/components/Chazzy.tsx`** is the central orchestrator:
-1. Parses channel IDs from URL parameter
-2. Initializes all platform hooks (useChatList, useChannel, useLiveStatus, etc.)
-3. Passes pending lists to `useMergedList` for aggregation
-4. Renders ChatRow components with unified Chat data
-5. Handles settings menu state and user preferences
+**`app/components/Chazzy.tsx`** owns app-level state (`initialChatPanes` and optional `profileUid` props come from the route):
+1. `chatPanes` state (`ChatPane[]`); `chatSources` is the flattened list of all panes
+2. Pane actions: add a source to a pane (ignored if already open in any pane), remove a source, add a pane to the right of another, close a pane together with its sources (not allowed for the last pane)
+3. Profiles: loads them after mount, opens `profileUid`, save / save as / delete, and detects unsaved changes by comparing pane structure (`isSameChatPaneList`)
+4. URL sync with `history.replaceState` while no profile is open
+5. `chatSourceInfos` for source icons, and recent channel recording
+6. Renders one `ChatPaneView` per pane
 
-### Component Structure
+**`app/components/ChatPaneView.tsx`** renders one pane with its own registry, merged chat and paid chat lists, auto scroll, paid chat area and status bar. The status bar is `[chips…] [+] | [⋮]`, and every pane gets the same layout.
+
+### Component Structure (`app/components/`)
 
 **Rendering Components** (all memoized for performance):
-- `ChatRow.tsx`: Regular chat messages with badges, nicknames, message content
-- `CheeseChatRow.tsx`: Paid chat messages (Chzzk "Cheese") with tier-based styling
-- `Status.tsx`: Channel info bar showing live status, viewer counts
-- `ChatPaneMenu.tsx`: Per-pane ⋮ menu (profile, help, contact, add/close pane) using @floating-ui/react
+- `ChatRow.tsx`: Regular chat messages with source icon, timestamp, badges, nickname and message content
+- `CheeseChatRow.tsx` / `EmptyCheeseChatRow.tsx`: Paid chat cards with tier-based styling; source icon and timestamp sit next to the nickname in the footer
+- `ChatSourceIcon.tsx`: Square channel image with a platform-colored left border (placeholder when missing)
+- `Status.tsx`: Channel chip with live ring, category/title, viewer count and a hover remove button
+
+**Status bar and menus** (@floating-ui/react popovers, shifted to stay inside the viewport):
+- `AddChannelButton.tsx`: `+` popover that parses a channel URL or ID (`app/chat/parseChatSourceInput.ts`) and lists recent channels
+- `ChatPaneMenu.tsx`: Per-pane ⋮ menu. Top row has icon-only profile (filled star when saved, outline otherwise), help and contact items; below a divider, add a pane to the right and close this pane
+- `ProfileMenu.tsx`: Profile submenu content (save as / save changes / load / delete with a second click / open a new profile), rendered inside the ⋮ menu element so clicks in it are not outside clicks
 
 **Layout** (responsive flex):
-- Chat area (flex: 2) + Cheese/donation area (flex: 1) side-by-side
-- On mobile (<800px): Cheese moves below chat area
+- Panes sit side by side with a divider, and stack vertically below 800px viewport width
+- In a pane: chat area (flex: 2) + paid chat area (flex: 1) side by side
+- A pane narrower than 800px (measured per pane with `ResizeObserver`) moves its paid chat area above the chat. Container queries are avoided because older OBS browser sources may not support them
+- Full height uses `h-screen` with a `100dvh` override where supported
+
+## Persistence
+
+All storage is client-side and read after mount (localStorage is unavailable during server rendering). Address changes use `window.history.replaceState(window.history.state, '', url)` to keep Next.js router state, so chat connections are not reloaded.
+
+- **URL** (`app/chat/chatSourceQuery.ts`): `parseChatPaneQuery` reads `p`, normalizes and validates IDs, and drops duplicates across panes keeping the first. `getChatPanesUrl` writes the `p=` form; a single empty pane is `/`.
+- **Profiles** (`app/chat/profiles.ts`): localStorage `chazzy.profiles` as `{ version: 2, profiles: [{ uid, name, chatPanes: [{ chatSources }] }] }`. Source uids are stored too. Saving and deleting reread storage right before writing and change only the target profile, since another tab or OBS source may have written meanwhile. Changes to an open profile are kept only after an explicit save; opening a missing profile or deleting the open one returns to the unsaved state.
+- **Recent channels** (`app/chat/recentChatSources.ts`): localStorage `chazzy.recentChatSources` as `{ version: 1, items }`, newest first, max 10, no duplicates. A source is recorded once its channel name loads, so only existing channels are kept.
 
 ## Key Technical Patterns
 
@@ -86,20 +122,22 @@ Custom proxy endpoints at `aioo.ooo` to bypass CORS restrictions:
 
 ### Performance Optimizations
 1. **Component Memoization**: All rendering components use `React.memo()`
-2. **Message Capping**: Max 1000 messages in memory (oldest discarded)
+2. **Message Capping**: Max 1000 messages per pane (oldest discarded)
 3. **Document Hidden Detection**: Pauses updates when tab is hidden
 4. **Exponential Batching**: Adapts to message rate dynamically
 5. **Ref-Based Pending Lists**: Avoids re-renders during accumulation phase
 
 ### Paid Chat System
-Chzzk "Cheese" donations have tier-based styling:
+Chzzk Cheese and YouTube Super Chat share the `PaidChat` type and are merged per pane. The paid chat area is rendered only when the pane has a Chzzk source.
+
+Tier-based styling (`tier.0`–`tier.4` theme colors):
 - **tier0**: Gray (0 KRW)
 - **tier1**: Purple (1 ~ 9,999 KRW)
 - **tier2**: Green (10,000+ KRW)
 - **tier3**: Gold (100,000+ KRW)
 - **tier4**: Red (1,000,000+ KRW)
 
-Paid chats display in separate right sidebar with 5-minute expiry animation.
+Paid chats stay in the paid chat area for 5 minutes.
 
 ## Configuration Files
 
@@ -122,11 +160,16 @@ NEXT_PUBLIC_TWITCH_ACCESS_TOKEN
 
 ## Styling Approach
 
-- **CSS**: Global styles in `app/globals.css`, component styles in `app/components/styles.css`
+- **Tailwind CSS v3** (`tailwind.config.ts`, `postcss.config.cjs`) with Preflight enabled. v4 is avoided because it needs Chrome 111+ (cascade layers, `@property`, `color-mix()`), and older OBS browser sources run an older Chromium. Runtime CSS-in-JS libraries are avoided for performance.
+- **Theme tokens**: colors `canvas`, `surface`, `danger`, platform colors (`chzzk`, `twitch`, `afreecatv`, `youtube`) and `tier.0`–`tier.4`; spacing `font` (`var(--font-size)`); `cheese-gloss` background; `card` / `bar` / `popover` shadows; `fadeout` animation.
+- **Global CSS**: `app/globals.css` holds the Pretendard import, Tailwind layers, `--font-size` (`1em`), `html { line-height: normal }` and the page background. There are no component CSS files.
+- **Class rules**:
+  - Conditional classes only through `clsx` with static maps. Never build class names by string interpolation (Tailwind cannot see them).
+  - Never apply conflicting utilities to the same element (e.g. two `text-*` colors or `h-*` values).
+  - Class groups shared across components live in `app/components/classNames.ts` (popover, dividers, bar buttons, menu items, inputs, paid chat card parts).
+  - Prettier sorts classes (`prettier-plugin-tailwindcss`, also inside `clsx`). It strips whitespace inside template-literal `className`s, so use `clsx` instead.
+- **Preflight adjustments**: inline images/SVGs in text get `inline`; menu icons and chips use `box-content`; status bar icon buttons center SVGs with flex.
 - **Font**: Pretendard (Korean + Latin web font)
-- **Theme**: Dark theme with glass-morphism effects (rgba overlays)
-- **Responsive**: Flex-based layout with mobile breakpoint at 799px
-- **CSS Variables**: `--font-size` for responsive text scaling
 - **Nickname Colors**: Deterministic hash-based coloring with `accessible-colors` for contrast
 
 ## Common Development Patterns
@@ -136,6 +179,10 @@ NEXT_PUBLIC_TWITCH_ACCESS_TOKEN
 - Regular chat: Edit `app/components/ChatRow.tsx`
 - Paid chat: Edit `app/components/CheeseChatRow.tsx`
 - Both components are memoized with `React.memo()` - update dependency arrays carefully
+
+### Adding a Platform
+
+Use the `add-platform` skill (`.claude/skills/add-platform/SKILL.md`). A platform needs its `{Platform}ChatSource.tsx` component, a case in `ChatPaneView`'s source switch, and entries in `PLATFORMS` (`app/chat/types.ts`), URL/ID parsing, theme colors and source icon colors. `Platform` and `isPlatform` derive from `PLATFORMS`; do not redeclare platform lists elsewhere.
 
 ### Debugging WebSocket Connections
 
@@ -148,6 +195,6 @@ Check browser DevTools → Network → WS tab for WebSocket frames. Each platfor
 
 - **TypeScript**: Uses loose type checking - expect some `any` types
 - **Strict Mode**: Disabled intentionally to prevent double WebSocket connections
-- **Message Deletion**: Supported via `BLIND` command `userId` (Chzzk) and `target-msg-id` (Twitch) tracking
+- **Message Deletion**: Supported via `BLIND` command `userId` (Chzzk) and `target-msg-id` (Twitch) tracking, scoped to the chat source by `chatSourceUid`
 - **Emoji/Sticker Rendering**: Platform-specific - Chzzk uses regex, Twitch uses position arrays, AfreecaTV uses emoticon API
 - **Badge Priority**: Rendered in order of importance (moderator > subscriber > achievements)
