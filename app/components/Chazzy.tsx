@@ -23,7 +23,6 @@ import ChatPaneView from './ChatPaneView';
 import { barDividerClassName } from './classNames';
 import ChazzyMenu from './ChazzyMenu';
 import ProfileButton from './ProfileButton';
-import './styles.css';
 
 export interface ChazzyProps {
   initialChatSources: Omit<ChatSource, 'uid'>[];
@@ -171,8 +170,8 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
   }, []);
 
   return (
-    <div id="chazzy-container">
-      <div className="chat-pane-list">
+    <div className="flex h-screen flex-col supports-[height:100dvh]:h-dvh">
+      <div className="flex min-h-0 flex-1 flex-row max-[799px]:flex-col">
         {chatPanes.map((chatPane, i) => (
           <ChatPaneView
             key={chatPane.uid}

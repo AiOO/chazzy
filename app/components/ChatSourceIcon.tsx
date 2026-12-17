@@ -12,7 +12,7 @@ const platformBorderClassNames: Record<Platform, string> = {
 // 이미지 폭이 --font-size가 되도록 테두리(2px)와 간격(2px)만큼 더한다.
 // --font-size가 em 단위라 font-size를 바꾸면 아이콘 크기도 바뀐다. alt 텍스트는 색으로 숨긴다.
 const baseClassName =
-  'source-icon box-border inline-block h-font w-[calc(var(--font-size)+4px)] overflow-hidden border-l-2 pl-[2px] align-top text-transparent';
+  'box-border inline-block h-font w-[calc(var(--font-size)+4px)] overflow-hidden border-l-2 pl-[2px] align-top text-transparent';
 
 function ChatSourceIcon(props: ChatSourceInfo & { className?: string }): ReactElement {
   const { platform, name, imageUrl, className } = props;

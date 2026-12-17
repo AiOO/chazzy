@@ -1,8 +1,15 @@
+import clsx from 'clsx';
 import { Fragment, memo } from 'react';
 import urlRegexSafe from 'url-regex-safe';
 import { ChatSourceInfo, PaidChat } from '../chat/types';
 import ChatSourceIcon from './ChatSourceIcon';
 import CheeseIcon from './CheeseIcon';
+import {
+  paidChatAmountClassName,
+  paidChatCardClassName,
+  paidChatContentClassName,
+  paidChatFooterClassName,
+} from './classNames';
 
 function CheeseChatRow(props: PaidChat & { source?: ChatSourceInfo }) {
   const { source, time, nickname, badges, emojis, message, payAmount } = props;
@@ -10,49 +17,56 @@ function CheeseChatRow(props: PaidChat & { source?: ChatSourceInfo }) {
     const date = new Date(time);
     return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
   })();
-  const tier = (() => {
+  const tierClassName = (() => {
     if (payAmount === 0) {
-      return 'tier0';
+      return 'bg-tier-0';
     } else if (payAmount >= 1000000) {
-      return 'tier4';
+      return 'bg-tier-4';
     } else if (payAmount >= 100000) {
-      return 'tier3';
+      return 'bg-tier-3';
     } else if (payAmount >= 10000) {
-      return 'tier2';
+      return 'bg-tier-2';
     } else {
-      return 'tier1';
+      return 'bg-tier-1';
     }
   })();
 
   return (
-    <div className={`cheese-chat-row ${tier}`}>
-      <div className="content">
-        <span className="message">
+    <div className={clsx(paidChatCardClassName, 'bg-cheese-gloss', tierClassName)}>
+      <div className={paidChatContentClassName}>
+        <span className="font-bold">
           {message.map((part, i) => (
             <Fragment key={i}>
               {part.type === 'text' ? (
                 (urlRegexSafe as (options: { exact: boolean }) => RegExp)({ exact: true }).test(part.text) ? (
-                  <a href={part.text.startsWith('http') ? part.text : `https://${part.text}`} target="_blank">
+                  <a
+                    className="hover:underline"
+                    href={part.text.startsWith('http') ? part.text : `https://${part.text}`}
+                    target="_blank"
+                  >
                     {part.text}
                   </a>
                 ) : (
                   <>{part.text}</>
                 )
               ) : part.type === 'emoji' ? (
-                <img className="emoji" alt={part.emojiKey} src={emojis[part.emojiKey]} />
+                <img className="mr-px h-[1.25em] align-top" alt={part.emojiKey} src={emojis[part.emojiKey]} />
               ) : null}
             </Fragment>
           ))}
         </span>
       </div>
-      <div className="footer">
-        <div className="nickname">
-          {source != null && <ChatSourceIcon {...source} />}
-          <span className="timestamp">{timestamp}</span>
-          {badges.length > 0 && badges.map((src, i) => <img key={i} className="badge" alt="" src={src} />)}
+      <div className={paidChatFooterClassName}>
+        <div className="flex-1 font-bold">
+          {source != null && <ChatSourceIcon className="mr-1 mt-[calc(var(--font-size)*0.125)]" {...source} />}
+          <span className="pr-[0.5em] font-extralight">{timestamp}</span>
+          {badges.length > 0 &&
+            badges.map((src, i) => (
+              <img key={i} className="mr-1 mt-[calc(var(--font-size)*0.125)] h-font align-top" alt="" src={src} />
+            ))}
           <span>{nickname}</span>
         </div>
-        <div className="cheese">
+        <div className={paidChatAmountClassName}>
           <CheeseIcon />
           {payAmount.toLocaleString('ko-KR')}
         </div>

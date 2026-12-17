@@ -1,6 +1,7 @@
 import { Fragment, memo } from 'react';
 import urlRegexSafe from 'url-regex-safe';
 import { Chat, ChatSourceInfo } from '../chat/types';
+import clsx from 'clsx';
 import ChatSourceIcon from './ChatSourceIcon';
 
 const newLineRegex = /(\n)/;
@@ -13,14 +14,22 @@ function ChatRow(props: Chat & { source?: ChatSourceInfo }) {
   })();
 
   return (
-    <div className="chat-row">
-      {source != null && <ChatSourceIcon {...source} />}
-      <span className="timestamp">{timestamp}</span>
-      {badges.length > 0 && badges.map((src, i) => <img key={i} className="badge" alt="" src={src} />)}
-      <span className="nickname" style={{ color: color }}>
+    <div className="break-words font-normal leading-[calc(var(--font-size)*1.5)] text-white [&:not(:first-of-type)]:mt-0.5">
+      {source != null && <ChatSourceIcon className="mr-[6px] mt-[calc(var(--font-size)*0.25)]" {...source} />}
+      <span className="pr-[0.5em] font-thin">{timestamp}</span>
+      {badges.length > 0 &&
+        badges.map((src, i) => (
+          <img
+            key={i}
+            className="mr-[6px] mt-[calc(var(--font-size)*0.25)] h-font object-contain align-top"
+            alt=""
+            src={src}
+          />
+        ))}
+      <span className="pr-2 align-top" style={{ color: color }}>
         {nickname}:
       </span>
-      <span className={`message${isItalic === true ? ' italic' : ''}${deletionReason != null ? ' deleted' : ''}`}>
+      <span className={clsx('align-top', isItalic === true && 'italic', deletionReason != null && 'opacity-30')}>
         {deletionReason != null
           ? deletionReason
           : message.map((part, i) => (
@@ -30,7 +39,11 @@ function ChatRow(props: Chat & { source?: ChatSourceInfo }) {
                     <Fragment key={index}>
                       {index % 2 === 0 ? (
                         (urlRegexSafe as (options: { exact: boolean }) => RegExp)({ exact: true }).test(line) ? (
-                          <a href={line.startsWith('http') ? line : `https://${line}`} target="_blank">
+                          <a
+                            className="hover:underline"
+                            href={line.startsWith('http') ? line : `https://${line}`}
+                            target="_blank"
+                          >
                             {line}
                           </a>
                         ) : (
@@ -42,9 +55,17 @@ function ChatRow(props: Chat & { source?: ChatSourceInfo }) {
                     </Fragment>
                   ))
                 ) : part.type === 'emoji' ? (
-                  <img className="emoji" alt={part.emojiKey} src={emojis[part.emojiKey]} />
+                  <img
+                    className="mr-px h-[calc(var(--font-size)*1.5)] align-top"
+                    alt={part.emojiKey}
+                    src={emojis[part.emojiKey]}
+                  />
                 ) : (
-                  <img className="sticker" alt="sticker" src={part.url} />
+                  <img
+                    className="mb-[calc(var(--font-size)*-0.375)] h-[calc(var(--font-size)*3)]"
+                    alt="sticker"
+                    src={part.url}
+                  />
                 )}
               </Fragment>
             ))}

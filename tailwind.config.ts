@@ -30,7 +30,12 @@ const config: Config = {
       spacing: {
         font: 'var(--font-size)',
       },
+      backgroundImage: {
+        'cheese-gloss':
+          'linear-gradient(270deg, rgba(0, 0, 0, 0.2), transparent), linear-gradient(180deg, hsla(0, 0%, 100%, 0.1), hsla(0, 0%, 100%, 0))',
+      },
       boxShadow: {
+        card: 'inset 1px 1px 1px 0 hsla(0, 0%, 100%, 0.1)',
         bar: 'inset 0 1px 1px 0 hsla(0, 0%, 100%, 0.1)',
         popover:
           'inset 0 1px 1px 0 hsla(0, 0%, 100%, 0.1), 0 0 1px 0 rgba(0, 0, 0, 0.7), 0 8px 20px 0 rgba(0, 0, 0, 0.5)',

@@ -1,3 +1,14 @@
+export const paidChatCardClassName =
+  'flex flex-col gap-1 rounded-lg text-[calc(var(--font-size)-1px)] text-white opacity-40 shadow-card animate-fadeout';
+
+export const paidChatContentClassName = 'flex-1 px-[10px] pb-1 pt-[10px] leading-[1.25em] [text-shadow:black_0_0_1px]';
+
+export const paidChatFooterClassName =
+  'flex items-center justify-between gap-1 rounded-b-lg bg-gradient-to-r from-black/50 to-black/10 px-[10px] pb-1 pt-1.5 leading-[1.25em]';
+
+export const paidChatAmountClassName =
+  'rounded-[13px] bg-black/50 px-2 py-1 font-extrabold [&>svg]:mr-[6px] [&>svg]:mt-[calc((var(--font-size)-1px)*0.125)] [&>svg]:h-[1em] [&>svg]:align-top';
+
 export const popoverClassName = 'bg-surface text-white shadow-popover';
 
 export const dividerClassName = 'h-0.5 w-full bg-white opacity-10';

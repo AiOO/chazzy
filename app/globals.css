@@ -36,6 +36,13 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: 'Pretendard', sans-serif;
+@layer base {
+  :root {
+    --font-size: 1em;
+  }
+
+  body {
+    background-color: theme('colors.canvas');
+    font-family: theme('fontFamily.sans');
+  }
 }

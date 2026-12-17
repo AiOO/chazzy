@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import clsx from 'clsx';
 import AfreecatvChatSource from '../afreecatv/AfreecatvChatSource';
 import { ChatSourceListRefs, ChatSourceRegistry, ChatSourceRegistryContext } from '../chat/ChatSourceRegistry';
 import { RecentChatSource } from '../chat/recentChatSources';
@@ -156,10 +157,13 @@ export default function ChatPaneView(props: Props): ReactElement {
 
   return (
     <ChatSourceRegistryContext.Provider value={chatSourceRegistry}>
-      <div ref={chatPaneRef} className={isNarrow ? 'chat-pane narrow' : 'chat-pane'}>
-        <div className="chat-container">
+      <div
+        ref={chatPaneRef}
+        className="flex min-w-0 flex-1 flex-col border-white/10 max-[799px]:min-h-0 [&:not(:first-child)]:border-l-2 max-[799px]:[&:not(:first-child)]:border-l-0 max-[799px]:[&:not(:first-child)]:border-t-2"
+      >
+        <div className={clsx('flex min-h-0 flex-1 gap-2 p-2', isNarrow ? 'flex-col-reverse' : 'flex-row')}>
           <div
-            className="chat-list-container"
+            className="h-full flex-[2] overflow-y-scroll"
             ref={(ref) => {
               if (ref == null) return;
               if (chatScrollRef.current != null) {
@@ -170,7 +174,6 @@ export default function ChatPaneView(props: Props): ReactElement {
               ref.addEventListener('touchmove', handleChatScroll);
               chatScrollRef.current = ref;
             }}
-            style={{ flex: 2, height: '100%', overflowY: 'scroll' }}
           >
             {chatList.map(
               (chat) =>
@@ -186,7 +189,10 @@ export default function ChatPaneView(props: Props): ReactElement {
           </div>
           {hasChzzkChatSource && (
             <div
-              className="cheese-chat-list-container"
+              className={clsx(
+                'flex flex-col gap-2 overflow-y-scroll [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+                isNarrow ? 'max-h-[25%]' : 'h-full flex-1',
+              )}
               ref={(ref) => {
                 if (ref == null) return;
                 if (paidChatScrollRef.current != null) {
