@@ -1,38 +1,6 @@
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
 
 @tailwind base;
-
-/* Preflight를 켜기 전까지 쓰는 최소한의 초기화. 이미지와 SVG는 건드리지 않는다. Preflight를 켜면 지운다. */
-@layer base {
-  *,
-  ::before,
-  ::after {
-    border-width: 0;
-    border-style: solid;
-  }
-
-  a {
-    color: inherit;
-    text-decoration: inherit;
-  }
-
-  button,
-  input {
-    margin: 0;
-    padding: 0;
-    background-color: transparent;
-    color: inherit;
-    font: inherit;
-  }
-
-  button {
-    cursor: pointer;
-  }
-
-  button:disabled {
-    cursor: default;
-  }
-}
 @tailwind components;
 @tailwind utilities;
 
@@ -41,8 +9,11 @@
     --font-size: 1em;
   }
 
+  html {
+    line-height: normal;
+  }
+
   body {
     background-color: theme('colors.canvas');
-    font-family: theme('fontFamily.sans');
   }
 }

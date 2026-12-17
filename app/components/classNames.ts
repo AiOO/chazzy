@@ -7,7 +7,7 @@ export const paidChatFooterClassName =
   'flex items-center justify-between gap-1 rounded-b-lg bg-gradient-to-r from-black/50 to-black/10 px-[10px] pb-1 pt-1.5 leading-[1.25em]';
 
 export const paidChatAmountClassName =
-  'rounded-[13px] bg-black/50 px-2 py-1 font-extrabold [&>svg]:mr-[6px] [&>svg]:mt-[calc((var(--font-size)-1px)*0.125)] [&>svg]:h-[1em] [&>svg]:align-top';
+  'rounded-[13px] bg-black/50 px-2 py-1 font-extrabold [&>svg]:mr-[6px] [&>svg]:mt-[calc((var(--font-size)-1px)*0.125)] [&>svg]:inline [&>svg]:h-[1em] [&>svg]:align-top';
 
 export const popoverClassName = 'bg-surface text-white shadow-popover';
 
@@ -15,7 +15,7 @@ export const dividerClassName = 'h-0.5 w-full bg-white opacity-10';
 
 export const barDividerClassName = 'h-4 w-0.5 flex-none bg-white opacity-10';
 
-export const barIconButtonClassName = 'h-full text-white hover:bg-white/[.125] [&>svg]:py-2';
+export const barIconButtonClassName = 'flex h-full items-center text-white hover:bg-white/[.125]';
 
 export const circleIconButtonClassName = 'flex size-6 items-center justify-center rounded-full hover:bg-white/[.125]';
 

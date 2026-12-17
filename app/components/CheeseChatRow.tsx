@@ -50,7 +50,7 @@ function CheeseChatRow(props: PaidChat & { source?: ChatSourceInfo }) {
                   <>{part.text}</>
                 )
               ) : part.type === 'emoji' ? (
-                <img className="mr-px h-[1.25em] align-top" alt={part.emojiKey} src={emojis[part.emojiKey]} />
+                <img className="mr-px inline h-[1.25em] align-top" alt={part.emojiKey} src={emojis[part.emojiKey]} />
               ) : null}
             </Fragment>
           ))}
@@ -62,7 +62,12 @@ function CheeseChatRow(props: PaidChat & { source?: ChatSourceInfo }) {
           <span className="pr-[0.5em] font-extralight">{timestamp}</span>
           {badges.length > 0 &&
             badges.map((src, i) => (
-              <img key={i} className="mr-1 mt-[calc(var(--font-size)*0.125)] h-font align-top" alt="" src={src} />
+              <img
+                key={i}
+                className="mr-1 mt-[calc(var(--font-size)*0.125)] inline h-font align-top"
+                alt=""
+                src={src}
+              />
             ))}
           <span>{nickname}</span>
         </div>

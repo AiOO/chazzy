@@ -21,7 +21,7 @@ function ChatRow(props: Chat & { source?: ChatSourceInfo }) {
         badges.map((src, i) => (
           <img
             key={i}
-            className="mr-[6px] mt-[calc(var(--font-size)*0.25)] h-font object-contain align-top"
+            className="mr-[6px] mt-[calc(var(--font-size)*0.25)] inline h-font object-contain align-top"
             alt=""
             src={src}
           />
@@ -56,13 +56,13 @@ function ChatRow(props: Chat & { source?: ChatSourceInfo }) {
                   ))
                 ) : part.type === 'emoji' ? (
                   <img
-                    className="mr-px h-[calc(var(--font-size)*1.5)] align-top"
+                    className="mr-px inline h-[calc(var(--font-size)*1.5)] align-top"
                     alt={part.emojiKey}
                     src={emojis[part.emojiKey]}
                   />
                 ) : (
                   <img
-                    className="mb-[calc(var(--font-size)*-0.375)] h-[calc(var(--font-size)*3)]"
+                    className="mb-[calc(var(--font-size)*-0.375)] inline h-[calc(var(--font-size)*3)] align-baseline"
                     alt="sticker"
                     src={part.url}
                   />

@@ -2,10 +2,6 @@ import type { Config } from 'tailwindcss';
 
 const config: Config = {
   content: ['./app/**/*.{ts,tsx}'],
-  corePlugins: {
-    // 컴포넌트를 모두 옮긴 뒤에 켠다. 켜면 img/svg가 block이 되는 등 기존 화면이 바뀐다.
-    preflight: false,
-  },
   theme: {
     extend: {
       colors: {

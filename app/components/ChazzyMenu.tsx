@@ -16,7 +16,7 @@ import AddChatPaneIcon from './AddChatPaneIcon';
 import { barIconButtonClassName, dividerClassName, popoverClassName } from './classNames';
 
 const menuItemClassName =
-  'p-2 text-left leading-[1.5em] text-white no-underline hover:bg-white/[.125] [&>svg]:h-[1em] [&>svg]:py-[0.25em] [&>svg]:pr-[0.5em] [&>svg]:align-top';
+  'p-2 text-left leading-[1.5em] text-white no-underline hover:bg-white/[.125] [&>svg]:inline [&>svg]:box-content [&>svg]:h-[1em] [&>svg]:py-[0.25em] [&>svg]:pr-[0.5em] [&>svg]:align-top';
 
 interface Props {
   onAddChatPane: () => void;
