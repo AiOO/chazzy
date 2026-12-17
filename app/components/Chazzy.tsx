@@ -1,14 +1,15 @@
 'use client';
 
 import { ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getChatSourcesUrl } from '../chat/chatSourceQuery';
+import { getChatPanesUrl } from '../chat/chatSourceQuery';
 import { appendChatSource, isSameChatSource } from '../chat/chatSources';
 import {
   deleteProfile,
   getProfileUrl,
-  isSameChatSourceList,
+  isSameChatPaneList,
   loadProfiles,
   Profile,
+  ProfileChatPane,
   saveProfile,
 } from '../chat/profiles';
 import {
@@ -25,8 +26,17 @@ import ChazzyMenu from './ChazzyMenu';
 import ProfileButton from './ProfileButton';
 
 export interface ChazzyProps {
-  initialChatSources: Omit<ChatSource, 'uid'>[];
+  initialChatPanes: Omit<ChatSource, 'uid'>[][];
   profileUid?: string;
+}
+
+function toChatPanes(chatPanes: ProfileChatPane[]): ChatPane[] {
+  const nonEmpty = chatPanes.length > 0 ? chatPanes : [{ chatSources: [] }];
+  return nonEmpty.map(({ chatSources }) => ({ uid: createUid(), chatSources }));
+}
+
+function toProfileChatPanes(chatPanes: ChatPane[]): ProfileChatPane[] {
+  return chatPanes.map(({ chatSources }) => ({ chatSources }));
 }
 
 function replaceUrl(url: string): void {
@@ -34,16 +44,17 @@ function replaceUrl(url: string): void {
 }
 
 export default function Chazzy(props: ChazzyProps): ReactElement {
-  const { initialChatSources, profileUid } = props;
+  const { initialChatPanes, profileUid } = props;
 
-  const [chatPanes, setChatPanes] = useState<ChatPane[]>(() => [
-    {
-      uid: createUid(),
-      chatSources: initialChatSources
-        .reduce<Omit<ChatSource, 'uid'>[]>(appendChatSource, [])
-        .map((chatSource) => ({ ...chatSource, uid: createUid() })),
-    },
-  ]);
+  const [chatPanes, setChatPanes] = useState<ChatPane[]>(() =>
+    toChatPanes(
+      initialChatPanes.map((chatSources) => ({
+        chatSources: chatSources
+          .reduce<Omit<ChatSource, 'uid'>[]>(appendChatSource, [])
+          .map((chatSource) => ({ ...chatSource, uid: createUid() })),
+      })),
+    ),
+  );
 
   const chatSources = useMemo(
     () => chatPanes.reduce<ChatSource[]>((all, chatPane) => all.concat(chatPane.chatSources), []),
@@ -66,32 +77,32 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
       return;
     }
     setCurrentProfileUid(profile.uid);
-    setChatPanes((prev) => [{ ...prev[0], chatSources: profile.chatSources }]);
+    setChatPanes(toChatPanes(profile.chatPanes));
   }, []);
 
   useEffect(() => {
     if (!isProfileLoaded || currentProfileUid != null) return;
-    replaceUrl(getChatSourcesUrl(chatSources));
-  }, [chatSources, currentProfileUid, isProfileLoaded]);
+    replaceUrl(getChatPanesUrl(chatPanes.map((chatPane) => chatPane.chatSources)));
+  }, [chatPanes, currentProfileUid, isProfileLoaded]);
 
   const currentProfile = profiles.find(({ uid }) => uid === currentProfileUid) ?? null;
-  const isProfileChanged = currentProfile != null && !isSameChatSourceList(currentProfile.chatSources, chatSources);
+  const isProfileChanged = currentProfile != null && !isSameChatPaneList(currentProfile.chatPanes, chatPanes);
 
   const handleSaveAsProfile = useCallback(
     (name: string) => {
       const uid = createUid();
-      setProfiles(saveProfile({ uid, name, chatSources }));
+      setProfiles(saveProfile({ uid, name, chatPanes: toProfileChatPanes(chatPanes) }));
       setCurrentProfileUid(uid);
       setProfileMissing(false);
       replaceUrl(getProfileUrl(uid));
     },
-    [chatSources],
+    [chatPanes],
   );
 
   const handleSaveProfile = useCallback(() => {
     if (currentProfile == null) return;
-    setProfiles(saveProfile({ ...currentProfile, chatSources }));
-  }, [chatSources, currentProfile]);
+    setProfiles(saveProfile({ ...currentProfile, chatPanes: toProfileChatPanes(chatPanes) }));
+  }, [chatPanes, currentProfile]);
 
   const handleDeleteProfile = useCallback(
     (uid: string) => {

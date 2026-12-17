@@ -18,5 +18,5 @@ function parseLegacyChannelPath(channelId: string): Omit<ChatSource, 'uid'>[] {
 }
 
 export default function ChazzyPage({ params: { channelId } }: { params: { channelId: string } }): ReactElement {
-  return <Chazzy initialChatSources={parseLegacyChannelPath(channelId)} />;
+  return <Chazzy initialChatPanes={[parseLegacyChannelPath(channelId)]} />;
 }

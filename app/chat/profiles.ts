@@ -1,13 +1,15 @@
-import { ChatSource, isPlatform } from './types';
+import { ChatPane, ChatSource, isPlatform } from './types';
+
+export type ProfileChatPane = Pick<ChatPane, 'chatSources'>;
 
 export interface Profile {
   uid: string;
   name: string;
-  chatSources: ChatSource[];
+  chatPanes: ProfileChatPane[];
 }
 
 interface StoredProfiles {
-  version: 1;
+  version: 2;
   profiles: Profile[];
 }
 
@@ -19,19 +21,32 @@ function isChatSource(value: unknown): value is ChatSource {
   return typeof uid === 'string' && typeof channelId === 'string' && channelId !== '' && isPlatform(platform);
 }
 
+function parseChatPane(value: unknown): ProfileChatPane | null {
+  if (typeof value !== 'object' || value == null) return null;
+  const { chatSources } = value as Record<string, unknown>;
+  if (!Array.isArray(chatSources)) return null;
+  return { chatSources: chatSources.filter(isChatSource) };
+}
+
+// 버전 1은 채팅창 구분 없이 chatSources만 저장했으므로 채팅창 하나로 읽는다.
 function parseProfile(value: unknown): Profile | null {
   if (typeof value !== 'object' || value == null) return null;
-  const { uid, name, chatSources } = value as Record<string, unknown>;
-  if (typeof uid !== 'string' || typeof name !== 'string' || !Array.isArray(chatSources)) return null;
-  return { uid, name, chatSources: chatSources.filter(isChatSource) };
+  const { uid, name, chatPanes } = value as Record<string, unknown>;
+  if (typeof uid !== 'string' || typeof name !== 'string') return null;
+  if (!Array.isArray(chatPanes)) return null;
+  const parsedChatPanes = chatPanes
+    .map(parseChatPane)
+    .filter((chatPane): chatPane is ProfileChatPane => chatPane != null);
+  if (parsedChatPanes.length === 0) return null;
+  return { uid, name, chatPanes: parsedChatPanes };
 }
 
 export function loadProfiles(): Profile[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw == null) return [];
-    const stored = JSON.parse(raw) as Partial<StoredProfiles> | null;
-    if (stored?.version !== 1 || !Array.isArray(stored.profiles)) return [];
+    const stored = JSON.parse(raw) as { version?: unknown; profiles?: unknown } | null;
+    if (stored?.version !== 2 || !Array.isArray(stored.profiles)) return [];
     return stored.profiles.map(parseProfile).filter((profile): profile is Profile => profile != null);
   } catch {
     return [];
@@ -39,7 +54,7 @@ export function loadProfiles(): Profile[] {
 }
 
 function writeProfiles(profiles: Profile[]): void {
-  const stored: StoredProfiles = { version: 1, profiles };
+  const stored: StoredProfiles = { version: 2, profiles };
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
 }
 
@@ -57,13 +72,19 @@ export function deleteProfile(profileUid: string): Profile[] {
   return next;
 }
 
-export function isSameChatSourceList(a: ChatSource[], b: ChatSource[]): boolean {
+function isSameChatSourceList(a: ChatSource[], b: ChatSource[]): boolean {
   return (
     a.length === b.length &&
     a.every(
       (chatSource, i) =>
         chatSource.uid === b[i].uid && chatSource.platform === b[i].platform && chatSource.channelId === b[i].channelId,
     )
+  );
+}
+
+export function isSameChatPaneList(a: ProfileChatPane[], b: ProfileChatPane[]): boolean {
+  return (
+    a.length === b.length && a.every((chatPane, i) => isSameChatSourceList(chatPane.chatSources, b[i].chatSources))
   );
 }
 

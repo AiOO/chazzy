@@ -1,6 +1,6 @@
 import { ReactElement } from 'react';
+import { CHAT_PANE_QUERY_KEY, parseChatPaneQuery } from './chat/chatSourceQuery';
 import Chazzy from './components/Chazzy';
-import { CHAT_SOURCE_QUERY_KEY, parseChatSourceQuery } from './chat/chatSourceQuery';
 
 export default function Home({
   searchParams,
@@ -9,7 +9,5 @@ export default function Home({
 }): ReactElement {
   const { profile } = searchParams;
   const profileUid = Array.isArray(profile) ? profile[0] : profile;
-  return (
-    <Chazzy initialChatSources={parseChatSourceQuery(searchParams[CHAT_SOURCE_QUERY_KEY])} profileUid={profileUid} />
-  );
+  return <Chazzy initialChatPanes={parseChatPaneQuery(searchParams[CHAT_PANE_QUERY_KEY])} profileUid={profileUid} />;
 }
