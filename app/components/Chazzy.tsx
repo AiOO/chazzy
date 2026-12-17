@@ -21,9 +21,7 @@ import {
 import { ChatPane, ChatSource, ChatSourceInfo } from '../chat/types';
 import createUid from '../utils/createUid';
 import ChatPaneView from './ChatPaneView';
-import { barDividerClassName } from './classNames';
-import ChazzyMenu from './ChazzyMenu';
-import ProfileButton from './ProfileButton';
+import { ProfileMenuProps } from './ProfileMenu';
 
 export interface ChazzyProps {
   initialChatPanes: Omit<ChatSource, 'uid'>[][];
@@ -146,8 +144,17 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
     });
   }, []);
 
-  const handleAddChatPane = useCallback(() => {
-    setChatPanes((prev) => [...prev, { uid: createUid(), chatSources: [] }]);
+  const handleAddChatPaneRight = useCallback((chatPaneUid: string) => {
+    setChatPanes((prev) => {
+      const index = prev.findIndex(({ uid }) => uid === chatPaneUid);
+      const next = [...prev];
+      next.splice(index + 1, 0, { uid: createUid(), chatSources: [] });
+      return next;
+    });
+  }, []);
+
+  const handleCloseChatPane = useCallback((chatPaneUid: string) => {
+    setChatPanes((prev) => (prev.length <= 1 ? prev : prev.filter(({ uid }) => uid !== chatPaneUid)));
   }, []);
 
   const handleRemoveChatSource = useCallback((chatSourceUid: string) => {
@@ -180,10 +187,31 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
     setRecentChatSources(removeRecentChatSource(chatSource));
   }, []);
 
+  const profileMenuProps = useMemo<ProfileMenuProps>(
+    () => ({
+      profiles,
+      currentProfile,
+      isProfileChanged,
+      isProfileMissing,
+      onSaveAsProfile: handleSaveAsProfile,
+      onSaveProfile: handleSaveProfile,
+      onDeleteProfile: handleDeleteProfile,
+    }),
+    [
+      profiles,
+      currentProfile,
+      isProfileChanged,
+      isProfileMissing,
+      handleSaveAsProfile,
+      handleSaveProfile,
+      handleDeleteProfile,
+    ],
+  );
+
   return (
     <div className="flex h-screen flex-col supports-[height:100dvh]:h-dvh">
       <div className="flex min-h-0 flex-1 flex-row max-[799px]:flex-col">
-        {chatPanes.map((chatPane, i) => (
+        {chatPanes.map((chatPane) => (
           <ChatPaneView
             key={chatPane.uid}
             chatPane={chatPane}
@@ -194,30 +222,10 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
             onAddChatSource={handleAddChatSource}
             onRemoveChatSource={handleRemoveChatSource}
             onRemoveRecentChatSource={handleRemoveRecentChatSource}
-            statusBarStart={
-              i === 0 && (
-                <>
-                  <ProfileButton
-                    profiles={profiles}
-                    currentProfile={currentProfile}
-                    isProfileChanged={isProfileChanged}
-                    isProfileMissing={isProfileMissing}
-                    onSaveAsProfile={handleSaveAsProfile}
-                    onSaveProfile={handleSaveProfile}
-                    onDeleteProfile={handleDeleteProfile}
-                  />
-                  <div className={barDividerClassName} />
-                </>
-              )
-            }
-            statusBarEnd={
-              i === chatPanes.length - 1 && (
-                <>
-                  <div className={barDividerClassName} />
-                  <ChazzyMenu onAddChatPane={handleAddChatPane} />
-                </>
-              )
-            }
+            canClose={chatPanes.length > 1}
+            profileMenuProps={profileMenuProps}
+            onAddChatPaneRight={handleAddChatPaneRight}
+            onClose={handleCloseChatPane}
           />
         ))}
       </div>

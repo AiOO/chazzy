@@ -62,7 +62,7 @@ React State → Memoized Components → UI Rendering
 - `ChatRow.tsx`: Regular chat messages with badges, nicknames, message content
 - `CheeseChatRow.tsx`: Paid chat messages (Chzzk "Cheese") with tier-based styling
 - `Status.tsx`: Channel info bar showing live status, viewer counts
-- `ChazzyMenu.tsx`: Settings dropdown using @floating-ui/react
+- `ChatPaneMenu.tsx`: Per-pane ⋮ menu (profile, help, contact, add/close pane) using @floating-ui/react
 
 **Layout** (responsive flex):
 - Chat area (flex: 2) + Cheese/donation area (flex: 1) side-by-side

@@ -1,14 +1,4 @@
-import {
-  CSSProperties,
-  ReactElement,
-  ReactNode,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { CSSProperties, ReactElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import AfreecatvChatSource from '../afreecatv/AfreecatvChatSource';
 import { ChatSourceListRefs, ChatSourceRegistry, ChatSourceRegistryContext } from '../chat/ChatSourceRegistry';
@@ -19,9 +9,12 @@ import ChzzkChatSource from '../chzzk/ChzzkChatSource';
 import TwitchChatSource from '../twitch/TwitchChatSource';
 import YoutubeChatSource from '../youtube/YoutubeChatSource';
 import AddChannelButton from './AddChannelButton';
+import ChatPaneMenu from './ChatPaneMenu';
+import { ProfileMenuProps } from './ProfileMenu';
 import ChatRow from './ChatRow';
 import CheeseChatRow from './CheeseChatRow';
 import EmptyCheeseChatRow from './EmptyCheeseChatRow';
+import { barDividerClassName } from './classNames';
 
 const NARROW_CHAT_PANE_WIDTH = 800;
 
@@ -34,8 +27,10 @@ interface Props {
   onAddChatSource: (chatPaneUid: string, chatSource: Omit<ChatSource, 'uid'>) => void;
   onRemoveChatSource: (chatSourceUid: string) => void;
   onRemoveRecentChatSource: (chatSource: Pick<ChatSource, 'platform' | 'channelId'>) => void;
-  statusBarStart?: ReactNode;
-  statusBarEnd?: ReactNode;
+  canClose: boolean;
+  profileMenuProps: ProfileMenuProps;
+  onAddChatPaneRight: (chatPaneUid: string) => void;
+  onClose: (chatPaneUid: string) => void;
 }
 
 export default function ChatPaneView(props: Props): ReactElement {
@@ -48,10 +43,15 @@ export default function ChatPaneView(props: Props): ReactElement {
     onAddChatSource,
     onRemoveChatSource,
     onRemoveRecentChatSource,
-    statusBarStart,
-    statusBarEnd,
+    canClose,
+    profileMenuProps,
+    onAddChatPaneRight,
+    onClose,
   } = props;
   const { uid: chatPaneUid, chatSources } = chatPane;
+
+  const handleAddChatPaneRight = useCallback(() => onAddChatPaneRight(chatPaneUid), [chatPaneUid, onAddChatPaneRight]);
+  const handleClose = useCallback(() => onClose(chatPaneUid), [chatPaneUid, onClose]);
 
   const chatPaneRef = useRef<HTMLDivElement>(null);
   const [isNarrow, setNarrow] = useState<boolean>(false);
@@ -218,7 +218,6 @@ export default function ChatPaneView(props: Props): ReactElement {
           )}
         </div>
         <div className="flex items-center justify-center gap-2 bg-surface p-2 text-white shadow-bar">
-          {statusBarStart}
           <div className="flex min-h-10 min-w-0 flex-1 items-center gap-2 overflow-x-auto overflow-y-hidden [scrollbar-width:thin] [&>:first-child]:ml-auto [&>:last-child]:mr-auto">
             {chatSources.map((chatSource) => {
               switch (chatSource.platform) {
@@ -245,7 +244,13 @@ export default function ChatPaneView(props: Props): ReactElement {
               onRemoveRecentChatSource={onRemoveRecentChatSource}
             />
           </div>
-          {statusBarEnd}
+          <div className={barDividerClassName} />
+          <ChatPaneMenu
+            canClose={canClose}
+            profileMenuProps={profileMenuProps}
+            onAddChatPaneRight={handleAddChatPaneRight}
+            onClose={handleClose}
+          />
         </div>
       </div>
     </ChatSourceRegistryContext.Provider>

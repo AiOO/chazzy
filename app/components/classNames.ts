@@ -9,6 +9,9 @@ export const paidChatFooterClassName =
 export const paidChatAmountClassName =
   'rounded-[13px] bg-black/50 px-2 py-1 font-extrabold [&>svg]:mr-[6px] [&>svg]:mt-[calc((var(--font-size)-1px)*0.125)] [&>svg]:inline [&>svg]:h-[1em] [&>svg]:align-top';
 
+export const menuItemClassName =
+  'p-2 text-left leading-[1.5em] text-white no-underline hover:bg-white/[.125] [&>svg]:inline [&>svg]:box-content [&>svg]:h-[1em] [&>svg]:py-[0.25em] [&>svg]:pr-[0.5em] [&>svg]:align-top';
+
 export const popoverClassName = 'bg-surface text-white shadow-popover';
 
 export const dividerClassName = 'h-0.5 w-full bg-white opacity-10';

@@ -1,0 +1,165 @@
+import { memo, ReactElement, useCallback, useState } from 'react';
+import {
+  autoUpdate,
+  FloatingPortal,
+  offset,
+  shift,
+  useClick,
+  useDismiss,
+  useFloating,
+  useInteractions,
+} from '@floating-ui/react';
+import clsx from 'clsx';
+import AddChatPaneIcon from './AddChatPaneIcon';
+import {
+  barDividerClassName,
+  barIconButtonClassName,
+  dividerClassName,
+  menuItemClassName,
+  popoverClassName,
+} from './classNames';
+import CloseIcon from './CloseIcon';
+import DiscordIcon from './DiscordIcon';
+import HelpIcon from './HelpIcon';
+import MoreIcon from './MoreIcon';
+import ProfileMenu, { ProfileMenuProps } from './ProfileMenu';
+import StarIcon from './StarIcon';
+
+const iconItemClassName =
+  'flex flex-1 items-center justify-center p-2 text-white hover:bg-white/[.125] [&>svg]:inline [&>svg]:h-[1em] [&>svg]:w-auto';
+
+interface Props {
+  canClose: boolean;
+  profileMenuProps: ProfileMenuProps;
+  onAddChatPaneRight: () => void;
+  onClose: () => void;
+}
+
+function ChatPaneMenu(props: Props): ReactElement {
+  const { canClose, profileMenuProps, onAddChatPaneRight, onClose } = props;
+  const { currentProfile, isProfileChanged } = profileMenuProps;
+
+  const [isOpened, setOpened] = useState<boolean>(false);
+  const [isProfileMenuOpened, setProfileMenuOpened] = useState<boolean>(false);
+
+  const handleOpenChange = useCallback((open: boolean) => {
+    setOpened(open);
+    if (!open) {
+      setProfileMenuOpened(false);
+    }
+  }, []);
+
+  const { refs, floatingStyles, context } = useFloating({
+    placement: 'top-end',
+    open: isOpened,
+    onOpenChange: handleOpenChange,
+    whileElementsMounted: autoUpdate,
+    middleware: [offset(16), shift({ padding: 8 })],
+    transform: false,
+  });
+  const click = useClick(context);
+  const dismiss = useDismiss(context);
+  const { getReferenceProps, getFloatingProps } = useInteractions([click, dismiss]);
+
+  const { refs: profileMenuRefs, floatingStyles: profileMenuStyles } = useFloating({
+    placement: 'left-start',
+    open: isProfileMenuOpened,
+    whileElementsMounted: autoUpdate,
+    middleware: [offset(8), shift({ padding: 8 })],
+    strategy: 'fixed',
+  });
+
+  const isSaved = currentProfile != null && !isProfileChanged;
+
+  return (
+    <div className="h-10">
+      <button
+        type="button"
+        ref={refs.setReference}
+        className={clsx(barIconButtonClassName, isOpened && 'bg-white/[.125]')}
+        aria-label="채팅창 메뉴"
+        {...getReferenceProps()}
+      >
+        <MoreIcon />
+      </button>
+      {isOpened && (
+        <FloatingPortal>
+          <div
+            ref={refs.setFloating}
+            style={floatingStyles}
+            className={clsx(popoverClassName, 'flex flex-col gap-1 p-2 text-[14px]')}
+            {...getFloatingProps()}
+          >
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                ref={profileMenuRefs.setReference}
+                className={clsx(iconItemClassName, isProfileMenuOpened && 'bg-white/[.125]')}
+                aria-label={isSaved ? '프로필 (저장됨)' : '프로필 (저장되지 않음)'}
+                title="프로필"
+                onClick={() => setProfileMenuOpened((prev) => !prev)}
+              >
+                <StarIcon filled={isSaved} />
+              </button>
+              <div className={barDividerClassName} />
+              <a
+                className={iconItemClassName}
+                href="https://blog.aioo.ooo/chazzy/"
+                target="_blank"
+                aria-label="Chazzy 도움말"
+                title="Chazzy 도움말"
+              >
+                <HelpIcon />
+              </a>
+              <div className={barDividerClassName} />
+              <a
+                className={iconItemClassName}
+                href="https://discord.gg/ExYacWuCyP"
+                target="_blank"
+                aria-label="Chazzy 문의 채널"
+                title="Chazzy 문의 채널"
+              >
+                <DiscordIcon />
+              </a>
+            </div>
+            {isProfileMenuOpened && (
+              <div
+                ref={profileMenuRefs.setFloating}
+                style={profileMenuStyles}
+                className={clsx(popoverClassName, 'box-border w-[260px] max-w-[calc(100vw-32px)] p-2 text-[14px]')}
+              >
+                <ProfileMenu {...profileMenuProps} />
+              </div>
+            )}
+            <div className={dividerClassName} />
+            <button
+              type="button"
+              className={menuItemClassName}
+              onClick={() => {
+                onAddChatPaneRight();
+                handleOpenChange(false);
+              }}
+            >
+              <AddChatPaneIcon />
+              오른쪽에 채팅창 추가
+            </button>
+            {canClose && (
+              <button
+                type="button"
+                className={menuItemClassName}
+                onClick={() => {
+                  onClose();
+                  handleOpenChange(false);
+                }}
+              >
+                <CloseIcon />이 채팅창 닫기
+              </button>
+            )}
+          </div>
+        </FloatingPortal>
+      )}
+    </div>
+  );
+}
+
+export default memo(ChatPaneMenu);
