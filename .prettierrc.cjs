@@ -5,4 +5,5 @@ module.exports = {
   tabWidth: 2,
   printWidth: 120,
   plugins: ['prettier-plugin-tailwindcss'],
+  tailwindFunctions: ['clsx'],
 };

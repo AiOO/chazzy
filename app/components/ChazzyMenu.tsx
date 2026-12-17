@@ -11,7 +11,12 @@ import {
 import MoreIcon from '@/app/components/MoreIcon';
 import DiscordIcon from '@/app/components/DiscordIcon';
 import HelpIcon from '@/app/components/HelpIcon';
+import clsx from 'clsx';
 import AddChatPaneIcon from './AddChatPaneIcon';
+import { barIconButtonClassName, dividerClassName, popoverClassName } from './classNames';
+
+const menuItemClassName =
+  'p-2 text-left leading-[1.5em] text-white no-underline hover:bg-white/[.125] [&>svg]:h-[1em] [&>svg]:py-[0.25em] [&>svg]:pr-[0.5em] [&>svg]:align-top';
 
 interface Props {
   onAddChatPane: () => void;
@@ -34,11 +39,16 @@ function ChazzyMenu(props: Props): ReactElement {
 
   const menu = useMemo(
     () => (
-      <div id="menu-container" ref={refs.setFloating} style={floatingStyles} {...getFloatingProps()}>
-        <div className="menu-list">
+      <div
+        ref={refs.setFloating}
+        style={floatingStyles}
+        className={clsx(popoverClassName, 'p-2')}
+        {...getFloatingProps()}
+      >
+        <div className="flex flex-col gap-1 text-[14px]">
           <button
             type="button"
-            className="menu-item"
+            className={menuItemClassName}
             onClick={() => {
               onAddChatPane();
               setMenuOpened(false);
@@ -47,12 +57,12 @@ function ChazzyMenu(props: Props): ReactElement {
             <AddChatPaneIcon />
             채팅창 추가
           </button>
-          <div className="divider" />
-          <a className="menu-item" href="https://blog.aioo.ooo/chazzy/" target="_blank">
+          <div className={dividerClassName} />
+          <a className={menuItemClassName} href="https://blog.aioo.ooo/chazzy/" target="_blank">
             <HelpIcon />
             Chazzy 도움말
           </a>
-          <a className="menu-item" href="https://discord.gg/ExYacWuCyP" target="_blank">
+          <a className={menuItemClassName} href="https://discord.gg/ExYacWuCyP" target="_blank">
             <DiscordIcon />
             Chazzy 문의 채널
           </a>
@@ -63,8 +73,13 @@ function ChazzyMenu(props: Props): ReactElement {
   );
 
   return (
-    <div id="menu-button">
-      <button type="button" ref={refs.setReference} className={isMenuOpened ? 'active' : ''} {...getReferenceProps()}>
+    <div className="h-10">
+      <button
+        type="button"
+        ref={refs.setReference}
+        className={clsx(barIconButtonClassName, isMenuOpened && 'bg-white/[.125]')}
+        {...getReferenceProps()}
+      >
         <MoreIcon />
       </button>
       {isMenuOpened && <FloatingPortal>{menu}</FloatingPortal>}

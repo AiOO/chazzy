@@ -9,7 +9,17 @@ import {
   useInteractions,
 } from '@floating-ui/react';
 import { getProfileUrl, Profile } from '@/app/chat/profiles';
+import clsx from 'clsx';
+import {
+  barIconButtonClassName,
+  dividerClassName,
+  popoverClassName,
+  primaryButtonClassName,
+  textInputClassName,
+} from './classNames';
 import StarIcon from './StarIcon';
+
+const loadLinkClassName = 'min-w-0 flex-1 truncate p-2 leading-[1.5em] no-underline hover:bg-white/[.125]';
 
 interface Props {
   profiles: Profile[];
@@ -69,11 +79,11 @@ function ProfileButton(props: Props): ReactElement {
   const isSaved = currentProfile != null && !isProfileChanged;
 
   return (
-    <div id="profile-button">
+    <div className="h-10">
       <button
         type="button"
         ref={refs.setReference}
-        className={isOpened ? 'active' : ''}
+        className={clsx(barIconButtonClassName, 'px-1', isOpened && 'bg-white/[.125]')}
         aria-label={isSaved ? '프로필 (저장됨)' : '프로필 (저장되지 않음)'}
         {...getReferenceProps()}
       >
@@ -81,50 +91,75 @@ function ProfileButton(props: Props): ReactElement {
       </button>
       {isOpened && (
         <FloatingPortal>
-          <div id="profile-container" ref={refs.setFloating} style={floatingStyles} {...getFloatingProps()}>
-            <div className="current">
+          <div
+            ref={refs.setFloating}
+            style={floatingStyles}
+            className={clsx(
+              popoverClassName,
+              'box-border flex w-[260px] max-w-[calc(100vw-32px)] flex-col gap-1 p-2 text-[14px]',
+            )}
+            {...getFloatingProps()}
+          >
+            <div className="flex gap-2 px-2 py-1 leading-[1.5em]">
               {currentProfile != null ? (
                 <>
-                  <span className="label">프로필</span>
-                  <span className="name">{currentProfile.name}</span>
+                  <span className="text-white/60">프로필</span>
+                  <span className="min-w-0 flex-1 truncate font-bold">{currentProfile.name}</span>
                 </>
               ) : (
-                <span className="label">
+                <span className="text-white/60">
                   {isProfileMissing ? '프로필을 찾을 수 없어 저장 전 상태로 열었습니다.' : '저장되지 않은 구성'}
                 </span>
               )}
             </div>
             {currentProfile == null ? (
-              <form className="save" onSubmit={handleSaveAsProfile}>
+              <form className="flex gap-1" onSubmit={handleSaveAsProfile}>
                 <input
                   type="text"
+                  className={clsx(textInputClassName, 'min-w-0 flex-1 px-2 py-1.5')}
                   value={profileName}
                   placeholder="프로필 이름"
                   autoFocus
                   onChange={(e) => setProfileName(e.target.value)}
                 />
-                <button type="submit" disabled={profileName.trim() === ''}>
+                <button
+                  type="submit"
+                  className={clsx(primaryButtonClassName, 'px-2 py-1.5 disabled:cursor-default disabled:opacity-50')}
+                  disabled={profileName.trim() === ''}
+                >
                   저장
                 </button>
               </form>
             ) : (
-              <button type="button" className="save-changes" disabled={!isProfileChanged} onClick={onSaveProfile}>
+              <button
+                type="button"
+                className={clsx(primaryButtonClassName, 'px-2 py-1.5 disabled:cursor-default disabled:opacity-50')}
+                disabled={!isProfileChanged}
+                onClick={onSaveProfile}
+              >
                 {isProfileChanged ? '변경 사항 저장' : '저장됨'}
               </button>
             )}
-            <div className="divider" />
-            <div className="profile-list">
+            <div className={dividerClassName} />
+            <div className="flex flex-col">
               {profiles.map((profile) => (
-                <div key={profile.uid} className="profile-item">
+                <div key={profile.uid} className="flex items-center">
                   <a
-                    className={profile.uid === currentProfile?.uid ? 'load current' : 'load'}
+                    className={clsx(
+                      loadLinkClassName,
+                      'text-white',
+                      profile.uid === currentProfile?.uid && 'font-bold',
+                    )}
                     href={getProfileUrl(profile.uid)}
                   >
                     {profile.name}
                   </a>
                   <button
                     type="button"
-                    className={profile.uid === deletingProfileUid ? 'delete confirm' : 'delete'}
+                    className={clsx(
+                      'px-2 py-1 text-[12px]',
+                      profile.uid === deletingProfileUid ? 'font-bold text-danger' : 'text-white/50 hover:text-white',
+                    )}
                     onClick={() => {
                       if (profile.uid === deletingProfileUid) {
                         onDeleteProfile(profile.uid);
@@ -138,8 +173,8 @@ function ProfileButton(props: Props): ReactElement {
                   </button>
                 </div>
               ))}
-              <div className="profile-item">
-                <a className="load new" href={getProfileUrl(null)}>
+              <div className="flex items-center">
+                <a className={clsx(loadLinkClassName, 'text-white/70')} href={getProfileUrl(null)}>
                   새 프로필로 열기
                 </a>
               </div>

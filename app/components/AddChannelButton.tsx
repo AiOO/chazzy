@@ -13,9 +13,18 @@ import { isSameChatSource } from '@/app/chat/chatSources';
 import parseChatSourceInput, { platformNames } from '@/app/chat/parseChatSourceInput';
 import { RecentChatSource } from '@/app/chat/recentChatSources';
 import { ChatSource, Platform, PLATFORMS } from '@/app/chat/types';
+import clsx from 'clsx';
 import ChatSourceIcon from './ChatSourceIcon';
+import { circleIconButtonClassName, popoverClassName, primaryButtonClassName, textInputClassName } from './classNames';
 import CloseIcon from './CloseIcon';
 import PlusIcon from './PlusIcon';
+
+const activePlatformBorderClassNames: Record<Platform, string> = {
+  chzzk: 'border-chzzk',
+  twitch: 'border-twitch',
+  afreecatv: 'border-afreecatv',
+  youtube: 'border-youtube',
+};
 
 const placeholders: Record<Platform, string> = {
   chzzk: '채널 ID 또는 치지직 채널 주소',
@@ -78,11 +87,11 @@ function AddChannelButton(props: Props): ReactElement {
   );
 
   return (
-    <div className="add-channel-button">
+    <div className="flex flex-none">
       <button
         type="button"
         ref={refs.setReference}
-        className={isOpened ? 'active' : ''}
+        className={clsx(circleIconButtonClassName, 'text-white', isOpened && 'bg-white/[.125]')}
         aria-label="채널 추가"
         {...getReferenceProps()}
       >
@@ -90,14 +99,24 @@ function AddChannelButton(props: Props): ReactElement {
       </button>
       {isOpened && (
         <FloatingPortal>
-          <div id="add-channel-container" ref={refs.setFloating} style={floatingStyles} {...getFloatingProps()}>
-            <form onSubmit={handleSubmit}>
-              <div className="platform-list">
+          <div
+            ref={refs.setFloating}
+            style={floatingStyles}
+            className={clsx(popoverClassName, 'box-border w-80 max-w-[calc(100vw-32px)] p-3')}
+            {...getFloatingProps()}
+          >
+            <form className="flex flex-col gap-2 text-[14px]" onSubmit={handleSubmit}>
+              <div className="flex gap-1">
                 {PLATFORMS.map((p) => (
                   <button
                     key={p}
                     type="button"
-                    className={p === platform ? `platform ${p} active` : `platform ${p}`}
+                    className={clsx(
+                      'flex-1 border py-1.5 hover:bg-white/[.125]',
+                      p === platform
+                        ? ['font-bold text-white', activePlatformBorderClassNames[p]]
+                        : 'border-white/20 text-white/70',
+                    )}
                     onClick={() => {
                       setPlatform(p);
                       setError(null);
@@ -109,6 +128,7 @@ function AddChannelButton(props: Props): ReactElement {
               </div>
               <input
                 type="text"
+                className={clsx(textInputClassName, 'p-2')}
                 value={input}
                 placeholder={placeholders[platform]}
                 autoFocus
@@ -117,21 +137,21 @@ function AddChannelButton(props: Props): ReactElement {
                   setError(null);
                 }}
               />
-              {error != null && <div className="error">{error}</div>}
-              <button type="submit" className="submit">
+              {error != null && <div className="text-[12px] leading-[1.4] text-danger">{error}</div>}
+              <button type="submit" className={clsx(primaryButtonClassName, 'p-2')}>
                 추가
               </button>
             </form>
             {recentChatSources.length > 0 && (
-              <div className="recent-list">
-                <div className="title">최근 추가한 채널</div>
+              <div className="mt-3 flex flex-col border-t-2 border-white/10 pt-2 text-[14px]">
+                <div className="py-1 text-[12px] text-white/60">최근 추가한 채널</div>
                 {recentChatSources.map((recent) => {
                   const isAdded = chatSources.some((chatSource) => isSameChatSource(chatSource, recent));
                   return (
-                    <div key={`${recent.platform}-${recent.channelId}`} className="recent-item">
+                    <div key={`${recent.platform}-${recent.channelId}`} className="flex items-center">
                       <button
                         type="button"
-                        className="add"
+                        className="flex min-w-0 flex-1 items-center gap-2 px-1 py-1.5 text-left text-white hover:bg-white/[.125] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent [&>.source-icon]:flex-none [&>.source-icon]:text-[20px]"
                         disabled={isAdded}
                         title={isAdded ? '이미 추가된 채널입니다.' : undefined}
                         onClick={() => {
@@ -140,12 +160,12 @@ function AddChannelButton(props: Props): ReactElement {
                         }}
                       >
                         <ChatSourceIcon platform={recent.platform} name={recent.name} imageUrl={recent.imageUrl} />
-                        <span className="name">{recent.name}</span>
-                        <span className="platform">{platformNames[recent.platform]}</span>
+                        <span className="min-w-0 flex-1 truncate">{recent.name}</span>
+                        <span className="flex-none text-[12px] text-white/50">{platformNames[recent.platform]}</span>
                       </button>
                       <button
                         type="button"
-                        className="remove"
+                        className={clsx(circleIconButtonClassName, 'ml-1 flex-none text-white/50 hover:text-white')}
                         aria-label={`${recent.name} 최근 목록에서 제거`}
                         onClick={() => onRemoveRecentChatSource(recent)}
                       >
