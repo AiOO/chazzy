@@ -70,7 +70,7 @@ export default function ChatPaneView(props: Props): ReactElement {
     onChangeSettings,
   } = props;
   const { uid: chatPaneUid, chatSources, settings } = chatPane;
-  const { showSourcePlatform, showSourceImage, showTimestamp, showBadges, mergePaidChats } = settings;
+  const { showSourcePlatform, showSourceImage, showTimestamp, showBadges, mergePaidChats, showDeletedChats } = settings;
 
   const handleAddChatPaneRight = useCallback(() => onAddChatPaneRight(chatPaneUid), [chatPaneUid, onAddChatPaneRight]);
   const handleClose = useCallback(() => onClose(chatPaneUid), [chatPaneUid, onClose]);
@@ -224,6 +224,7 @@ export default function ChatPaneView(props: Props): ReactElement {
                 <ChatRow
                   key={`${chat.chatSourceUid}-${chat.uid}`}
                   {...chat}
+                  showDeletedChat={showDeletedChats}
                   source={chatSourceInfos[chat.chatSourceUid]}
                   showSourcePlatform={showSourcePlatform}
                   showSourceImage={showSourceImage}

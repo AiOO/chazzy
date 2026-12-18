@@ -49,6 +49,7 @@ const settingSections: { title: string; items: { key: keyof ChatPaneSettings; la
       { key: 'showSourceImage', label: '채널 이미지' },
       { key: 'showTimestamp', label: '작성 시각' },
       { key: 'showBadges', label: '배지 이미지' },
+      { key: 'showDeletedChats', label: '가려진 채팅 내용' },
     ],
   },
   {

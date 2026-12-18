@@ -8,6 +8,7 @@ export const DEFAULT_CHAT_PANE_SETTINGS: ChatPaneSettings = {
   showTimestamp: true,
   showBadges: true,
   mergePaidChats: false,
+  showDeletedChats: false,
 };
 
 const settingKeys: ChatPaneSettingKey[] = [
@@ -16,6 +17,7 @@ const settingKeys: ChatPaneSettingKey[] = [
   'showTimestamp',
   'showBadges',
   'mergePaidChats',
+  'showDeletedChats',
 ];
 
 const hiddenQueryNames: Record<keyof ChatRowSettings, string> = {
@@ -29,6 +31,7 @@ const hideableKeys = Object.keys(hiddenQueryNames) as (keyof ChatRowSettings)[];
 
 const HIDDEN_QUERY_PREFIX = 'hide=';
 const MERGED_PAID_CHATS_QUERY = 'paid=inline';
+const SHOWN_DELETED_CHATS_QUERY = 'show=deleted';
 
 export function parseChatPaneSettings(value: unknown): ChatPaneSettings {
   if (typeof value !== 'object' || value == null) return DEFAULT_CHAT_PANE_SETTINGS;
@@ -53,7 +56,11 @@ export function parseChatPaneSettingsQuery(options: string[]): ChatPaneSettings 
     .flatMap((option) => option.slice(HIDDEN_QUERY_PREFIX.length).split(','));
   return hideableKeys.reduce<ChatPaneSettings>(
     (settings, key) => (hidden.includes(hiddenQueryNames[key]) ? { ...settings, [key]: false } : settings),
-    { ...DEFAULT_CHAT_PANE_SETTINGS, mergePaidChats: options.includes(MERGED_PAID_CHATS_QUERY) },
+    {
+      ...DEFAULT_CHAT_PANE_SETTINGS,
+      mergePaidChats: options.includes(MERGED_PAID_CHATS_QUERY),
+      showDeletedChats: options.includes(SHOWN_DELETED_CHATS_QUERY),
+    },
   );
 }
 
@@ -62,5 +69,6 @@ export function getChatPaneSettingsQuery(settings: ChatPaneSettings): string[] {
   return [
     ...(hidden.length > 0 ? [`${HIDDEN_QUERY_PREFIX}${hidden.join(',')}`] : []),
     ...(settings.mergePaidChats ? [MERGED_PAID_CHATS_QUERY] : []),
+    ...(settings.showDeletedChats ? [SHOWN_DELETED_CHATS_QUERY] : []),
   ];
 }

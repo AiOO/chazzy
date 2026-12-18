@@ -11,7 +11,7 @@ Chazzy is a real-time chat aggregation overlay for multi-platform streamers. It 
 Open `http://localhost:3000/` for an empty overlay and add channels with the `+` button in the status bar (channel URL or ID). Any number of channels per platform can be open, split across side-by-side chat panes.
 
 URL forms (all handled by `app/page.tsx` unless noted):
-- `/?p=chzzk:<id>,twitch:<name>&p=youtube:<videoId>`: one `p` per chat pane, `<platform>:<id>` entries separated by `,`; an empty pane is `p=`. Pane settings follow after `;`, e.g. `p=twitch:<name>;hide=platform,image,time,badge` hides the source platform bar, source channel image, timestamp and badges in that pane, and `;paid=inline` shows paid chats inside the chat flow (only non-default settings are written). Platforms are `chzzk`, `twitch`, `afreecatv`, `youtube` (YouTube takes a live **video** ID).
+- `/?p=chzzk:<id>,twitch:<name>&p=youtube:<videoId>`: one `p` per chat pane, `<platform>:<id>` entries separated by `,`; an empty pane is `p=`. Pane settings follow after `;`, e.g. `p=twitch:<name>;hide=platform,image,time,badge` hides the source platform bar, source channel image, timestamp and badges in that pane, `;paid=inline` shows paid chats inside the chat flow, and `;show=deleted` shows the original text of deleted chats, dimmed (only non-default settings are written). Platforms are `chzzk`, `twitch`, `afreecatv`, `youtube` (YouTube takes a live **video** ID).
 - `/?profile=<uid>`: opens a profile saved in localStorage.
 - `/{chzzkId}-{twitchId}-{afreecatvId}-{youtubeVideoId}`: legacy order-based link (`app/[channelId]/page.tsx`), use `-` to omit a platform (e.g. `-twitchUsername--`). Opened as a single pane.
 
@@ -36,7 +36,7 @@ Clients shared across sources are module-level singletons: the YouTube Innertube
 ### Data Model (`app/chat/types.ts`)
 
 - **`ChatSource`** `{ uid, platform, channelId }`: one open channel. `uid` comes from `createUid()` (`app/utils/createUid.ts`) and is kept across reloads via profiles. `channelId` is the Chzzk channel ID, Twitch login, SOOP BJ ID, or YouTube video ID.
-- **`ChatPane`** `{ uid, chatSources, settings }`: one chat column. `settings` (`ChatPaneSettings`: the `ChatRowSettings` flags `showSourcePlatform`, `showSourceImage`, `showTimestamp`, `showBadges`, plus `mergePaidChats`) is per pane; defaults, parsing and URL encoding live in `app/chat/chatPaneSettings.ts`. A source belongs to exactly one pane, and the same platform + channel ID cannot be open twice anywhere (`isSameChatSource` / `appendChatSource` in `app/chat/chatSources.ts`).
+- **`ChatPane`** `{ uid, chatSources, settings }`: one chat column. `settings` (`ChatPaneSettings`: the `ChatRowSettings` flags `showSourcePlatform`, `showSourceImage`, `showTimestamp`, `showBadges`, plus `mergePaidChats` and `showDeletedChats`) is per pane; defaults, parsing and URL encoding live in `app/chat/chatPaneSettings.ts`. A source belongs to exactly one pane, and the same platform + channel ID cannot be open twice anywhere (`isSameChatSource` / `appendChatSource` in `app/chat/chatSources.ts`).
 - **`Chat`** carries `chatSourceUid`; React keys are `${chatSourceUid}-${uid}` because message ids are only unique per source.
 - **`PaidChat`** (`Chat` + `payAmount`): shared by Chzzk Cheese and YouTube Super Chat.
 - **`ChatSourceInfo`** `{ platform, name, imageUrl }`: reported by each source component and used for the source icon on chat rows. Kept after the source is removed, because its chats stay on screen.
@@ -87,7 +87,7 @@ useMergedList per pane (batching + sorting) → React State → Memoized Compone
 
 **Status bar and menus** (@floating-ui/react popovers, shifted to stay inside the viewport):
 - `AddChannelButton.tsx`: `+` popover that parses a channel URL or ID (`app/chat/parseChatSourceInput.ts`) and lists recent channels
-- `ChatPaneMenu.tsx`: Per-pane ⋮ menu. Top row has icon-only profile (filled star when saved, outline otherwise), help and contact items; below a divider, add a pane to the right and close this pane; below another divider, a pane settings submenu with checkboxes for the chat row elements and for merging paid chats into the chat flow
+- `ChatPaneMenu.tsx`: Per-pane ⋮ menu. Top row has icon-only profile (filled star when saved, outline otherwise), help and contact items; below a divider, add a pane to the right and close this pane; below another divider, a pane settings submenu with checkboxes for the chat row elements (including deleted chats) and for merging paid chats into the chat flow
 - `ProfileMenu.tsx`: Profile submenu content (save as / save changes / load / delete with a second click / open a new profile), rendered inside the ⋮ menu element so clicks in it are not outside clicks
 
 **Layout** (responsive flex):
@@ -197,6 +197,6 @@ Check browser DevTools → Network → WS tab for WebSocket frames. Each platfor
 
 - **TypeScript**: Uses loose type checking - expect some `any` types
 - **Strict Mode**: Disabled intentionally to prevent double WebSocket connections
-- **Message Deletion**: Supported via `BLIND` command `userId` (Chzzk) and `target-msg-id` (Twitch) tracking, scoped to the chat source by `chatSourceUid`
+- **Message Deletion**: Supported via `BLIND` command `userId` (Chzzk) and `target-msg-id` (Twitch) tracking, scoped to the chat source by `chatSourceUid`. Deleted chats keep their message and get `deletionReason`. `ChatRow` dims them and shows the reason, or the original message when the pane's `showDeletedChats` is on, so toggling the setting applies to chats already on screen
 - **Emoji/Sticker Rendering**: Platform-specific - Chzzk uses regex, Twitch uses position arrays, AfreecaTV uses emoticon API
 - **Badge Priority**: Rendered in order of importance (moderator > subscriber > achievements)

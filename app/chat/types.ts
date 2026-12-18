@@ -21,6 +21,7 @@ export interface ChatRowSettings {
 
 export interface ChatPaneSettings extends ChatRowSettings {
   mergePaidChats: boolean;
+  showDeletedChats: boolean;
 }
 
 export interface ChatPane {

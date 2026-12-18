@@ -6,7 +6,7 @@ import ChatSourceIcon from './ChatSourceIcon';
 
 const newLineRegex = /(\n)/;
 
-type Props = Chat & ChatRowSettings & { source?: ChatSourceInfo };
+type Props = Chat & ChatRowSettings & { source?: ChatSourceInfo; showDeletedChat?: boolean };
 
 function ChatRow(props: Props) {
   const {
@@ -15,6 +15,7 @@ function ChatRow(props: Props) {
     showSourceImage,
     showTimestamp,
     showBadges,
+    showDeletedChat,
     time,
     nickname,
     badges,
@@ -54,7 +55,7 @@ function ChatRow(props: Props) {
         {nickname}:
       </span>
       <span className={clsx('align-top', isItalic === true && 'italic', deletionReason != null && 'opacity-30')}>
-        {deletionReason != null
+        {deletionReason != null && !showDeletedChat
           ? deletionReason
           : message.map((part, i) => (
               <Fragment key={i}>
