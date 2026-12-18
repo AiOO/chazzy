@@ -1,7 +1,7 @@
 # YouTube
 
 - **Protocol**: InnerTube API (unofficial) via direct client-side connection
-- **Library**: `youtubei.js` (v16+) - JavaScript client for YouTube's private InnerTube API
+- **Library**: `youtubei.js` (v18+) - JavaScript client for YouTube's private InnerTube API
 - **API Proxy**: Custom proxy at `innertube.proxy.aioo.ooo` to bypass CORS restrictions
 - **Authentication**: No API key required (uses unofficial InnerTube API)
 - **Message Types**: Regular chat, Super Chat, Super Sticker, membership events (currently only text messages implemented)
@@ -9,7 +9,7 @@
 - **Live Status**: Video info fetched every 30 seconds via `useVideoInfo.ts`
 - **Streaming**: Real-time event-driven connection (no custom reconnection logic)
 - **Viewer Count**: Real-time viewer count via `metadata-update` event from LiveChat
-  - Accessed through `livechat.on('metadata-update', (metadata) => metadata.views.original_view_count)`
+  - Accessed through `livechat.on('metadata-update', (metadata) => metadata.views?.view_count_node?.original_view_count)` (the direct `views.original_view_count` getter is deprecated since v18)
   - Updates reflected in Status component in real-time
 
 **Architecture**:

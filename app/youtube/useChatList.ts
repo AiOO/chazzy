@@ -13,7 +13,7 @@ export default function useChatList(chatSourceUid: string, videoId: string | und
   const [viewerCount, setViewerCount] = useState<number | undefined>(undefined);
 
   const handleMetadataUpdate = useCallback((metadata: InstanceType<typeof YT.LiveChat>['metadata']) => {
-    setViewerCount(metadata.views?.original_view_count);
+    setViewerCount(metadata.views?.view_count_node?.original_view_count);
   }, []);
 
   const convertChat = useCallback(
