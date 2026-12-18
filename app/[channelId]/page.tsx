@@ -1,4 +1,5 @@
 import { ReactElement } from 'react';
+import { DEFAULT_CHAT_PANE_SETTINGS } from '../chat/chatPaneSettings';
 import { ChatSource, Platform } from '../chat/types';
 import Chazzy from '../components/Chazzy';
 
@@ -18,5 +19,9 @@ function parseLegacyChannelPath(channelId: string): Omit<ChatSource, 'uid'>[] {
 }
 
 export default function ChazzyPage({ params: { channelId } }: { params: { channelId: string } }): ReactElement {
-  return <Chazzy initialChatPanes={[parseLegacyChannelPath(channelId)]} />;
+  return (
+    <Chazzy
+      initialChatPanes={[{ chatSources: parseLegacyChannelPath(channelId), settings: DEFAULT_CHAT_PANE_SETTINGS }]}
+    />
+  );
 }

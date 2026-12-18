@@ -10,7 +10,9 @@ import {
   useInteractions,
 } from '@floating-ui/react';
 import clsx from 'clsx';
+import { ChatPaneSettings } from '@/app/chat/types';
 import AddChatPaneIcon from './AddChatPaneIcon';
+import ChatPaneSettingsIcon from './ChatPaneSettingsIcon';
 import {
   barDividerClassName,
   barIconButtonClassName,
@@ -33,20 +35,37 @@ interface Props {
   profileMenuProps: ProfileMenuProps;
   onAddChatPaneRight: () => void;
   onClose: () => void;
+  settings: ChatPaneSettings;
+  onChangeSettings: (settings: ChatPaneSettings) => void;
 }
 
+type Submenu = 'profile' | 'settings';
+
+const settingItems: { key: keyof ChatPaneSettings; label: string }[] = [
+  { key: 'showSourcePlatform', label: '플랫폼 구분선' },
+  { key: 'showSourceImage', label: '채널 이미지' },
+  { key: 'showTimestamp', label: '작성 시각' },
+  { key: 'showBadges', label: '배지 이미지' },
+];
+
 function ChatPaneMenu(props: Props): ReactElement {
-  const { canClose, profileMenuProps, onAddChatPaneRight, onClose } = props;
+  const { canClose, profileMenuProps, settings, onAddChatPaneRight, onClose, onChangeSettings } = props;
   const { currentProfile, isProfileChanged } = profileMenuProps;
 
   const [isOpened, setOpened] = useState<boolean>(false);
-  const [isProfileMenuOpened, setProfileMenuOpened] = useState<boolean>(false);
+  const [openedSubmenu, setOpenedSubmenu] = useState<Submenu | null>(null);
+  const isProfileMenuOpened = openedSubmenu === 'profile';
+  const isSettingsMenuOpened = openedSubmenu === 'settings';
 
   const handleOpenChange = useCallback((open: boolean) => {
     setOpened(open);
     if (!open) {
-      setProfileMenuOpened(false);
+      setOpenedSubmenu(null);
     }
+  }, []);
+
+  const toggleSubmenu = useCallback((submenu: Submenu) => {
+    setOpenedSubmenu((prev) => (prev === submenu ? null : submenu));
   }, []);
 
   const { refs, floatingStyles, context } = useFloating({
@@ -64,6 +83,14 @@ function ChatPaneMenu(props: Props): ReactElement {
   const { refs: profileMenuRefs, floatingStyles: profileMenuStyles } = useFloating({
     placement: 'left-start',
     open: isProfileMenuOpened,
+    whileElementsMounted: autoUpdate,
+    middleware: [offset(8), shift({ padding: 8 })],
+    strategy: 'fixed',
+  });
+
+  const { refs: settingsMenuRefs, floatingStyles: settingsMenuStyles } = useFloating({
+    placement: 'left-end',
+    open: isSettingsMenuOpened,
     whileElementsMounted: autoUpdate,
     middleware: [offset(8), shift({ padding: 8 })],
     strategy: 'fixed',
@@ -97,7 +124,7 @@ function ChatPaneMenu(props: Props): ReactElement {
                 className={clsx(iconItemClassName, isProfileMenuOpened && 'bg-white/[.125]')}
                 aria-label={isSaved ? '프로필 (저장됨)' : '프로필 (저장되지 않음)'}
                 title="프로필"
-                onClick={() => setProfileMenuOpened((prev) => !prev)}
+                onClick={() => toggleSubmenu('profile')}
               >
                 <StarIcon filled={isSaved} />
               </button>
@@ -154,6 +181,37 @@ function ChatPaneMenu(props: Props): ReactElement {
               >
                 <CloseIcon />이 채팅창 닫기
               </button>
+            )}
+            <div className={dividerClassName} />
+            <button
+              type="button"
+              ref={settingsMenuRefs.setReference}
+              className={clsx(menuItemClassName, 'flex items-center', isSettingsMenuOpened && 'bg-white/[.125]')}
+              onClick={() => toggleSubmenu('settings')}
+            >
+              <ChatPaneSettingsIcon />
+              <span className="flex-1">채팅창 설정</span>
+              <span className="pl-2 text-white/60">›</span>
+            </button>
+            {isSettingsMenuOpened && (
+              <div
+                ref={settingsMenuRefs.setFloating}
+                style={settingsMenuStyles}
+                className={clsx(popoverClassName, 'flex w-48 flex-col gap-1 p-2 text-[14px]')}
+              >
+                <div className="px-2 pt-1 text-[12px] text-white/60">채팅에 표시</div>
+                {settingItems.map(({ key, label }) => (
+                  <label key={key} className={clsx(menuItemClassName, 'flex cursor-pointer items-center gap-2')}>
+                    <input
+                      type="checkbox"
+                      className="size-4 cursor-pointer accent-white"
+                      checked={settings[key]}
+                      onChange={(e) => onChangeSettings({ ...settings, [key]: e.target.checked })}
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
             )}
           </div>
         </FloatingPortal>

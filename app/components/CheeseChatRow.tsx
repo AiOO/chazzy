@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { Fragment, memo } from 'react';
 import urlRegexSafe from 'url-regex-safe';
-import { ChatSourceInfo, PaidChat } from '../chat/types';
+import { ChatPaneSettings, ChatSourceInfo, PaidChat } from '../chat/types';
 import ChatSourceIcon from './ChatSourceIcon';
 import CheeseIcon from './CheeseIcon';
 import {
@@ -11,8 +11,22 @@ import {
   paidChatFooterClassName,
 } from './classNames';
 
-function CheeseChatRow(props: PaidChat & { source?: ChatSourceInfo }) {
-  const { source, time, nickname, badges, emojis, message, payAmount } = props;
+type Props = PaidChat & ChatPaneSettings & { source?: ChatSourceInfo };
+
+function CheeseChatRow(props: Props) {
+  const {
+    source,
+    showSourcePlatform,
+    showSourceImage,
+    showTimestamp,
+    showBadges,
+    time,
+    nickname,
+    badges,
+    emojis,
+    message,
+    payAmount,
+  } = props;
   const timestamp = (() => {
     const date = new Date(time);
     return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
@@ -58,9 +72,17 @@ function CheeseChatRow(props: PaidChat & { source?: ChatSourceInfo }) {
       </div>
       <div className={paidChatFooterClassName}>
         <div className="flex-1 font-bold">
-          {source != null && <ChatSourceIcon className="mr-1 mt-[calc(var(--font-size)*0.125)]" {...source} />}
-          <span className="pr-[0.5em] font-extralight">{timestamp}</span>
-          {badges.length > 0 &&
+          {(showSourcePlatform || showSourceImage) && source != null && (
+            <ChatSourceIcon
+              className="mr-1 mt-[calc(var(--font-size)*0.125)]"
+              {...source}
+              showPlatform={showSourcePlatform}
+              showImage={showSourceImage}
+            />
+          )}
+          {showTimestamp && <span className="pr-[0.5em] font-extralight">{timestamp}</span>}
+          {showBadges &&
+            badges.length > 0 &&
             badges.map((src, i) => (
               <img
                 key={i}

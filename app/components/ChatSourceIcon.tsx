@@ -9,19 +9,41 @@ const platformBorderClassNames: Record<Platform, string> = {
   youtube: 'border-youtube/70',
 };
 
-// 이미지 폭이 --font-size가 되도록 테두리(2px)와 간격(2px)만큼 더한다.
-// --font-size가 em 단위라 font-size를 바꾸면 아이콘 크기도 바뀐다. alt 텍스트는 색으로 숨긴다.
-const baseClassName =
-  'box-border inline-block h-font w-[calc(var(--font-size)+4px)] overflow-hidden border-l-2 pl-[2px] align-top text-transparent';
+const baseClassName = 'box-border inline-block h-font overflow-hidden align-top text-transparent';
 
-function ChatSourceIcon(props: ChatSourceInfo & { className?: string }): ReactElement {
-  const { platform, name, imageUrl, className } = props;
+const layoutClassNames = {
+  both: 'w-[calc(var(--font-size)+5px)] border-l-[3px] pl-[2px]',
+  platform: 'w-[3px] border-l-[3px]',
+  image: 'w-font',
+};
+
+type Props = ChatSourceInfo & { className?: string; showPlatform?: boolean; showImage?: boolean };
+
+function ChatSourceIcon(props: Props): ReactElement | null {
+  const { platform, name, imageUrl, className, showPlatform = true, showImage = true } = props;
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
 
-  if (imageUrl == null || failedImageUrl === imageUrl) {
+  if (!showPlatform && !showImage) {
+    return null;
+  }
+
+  const layoutClassName = showPlatform
+    ? showImage
+      ? layoutClassNames.both
+      : layoutClassNames.platform
+    : layoutClassNames.image;
+  const platformClassName = showPlatform ? platformBorderClassNames[platform] : undefined;
+
+  if (!showImage || imageUrl == null || failedImageUrl === imageUrl) {
     return (
       <span
-        className={clsx(baseClassName, platformBorderClassNames[platform], 'bg-white/20 bg-clip-content', className)}
+        className={clsx(
+          baseClassName,
+          layoutClassName,
+          platformClassName,
+          showImage && 'bg-white/20 bg-clip-content',
+          className,
+        )}
         title={name}
       />
     );
@@ -29,7 +51,7 @@ function ChatSourceIcon(props: ChatSourceInfo & { className?: string }): ReactEl
 
   return (
     <img
-      className={clsx(baseClassName, platformBorderClassNames[platform], 'object-cover', className)}
+      className={clsx(baseClassName, layoutClassName, platformClassName, 'object-cover', className)}
       alt={name ?? ''}
       title={name}
       src={imageUrl}

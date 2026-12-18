@@ -1,12 +1,25 @@
+import {
+  DEFAULT_CHAT_PANE_SETTINGS,
+  getChatPaneSettingsQuery,
+  isDefaultChatPaneSettings,
+  parseChatPaneSettingsQuery,
+} from './chatPaneSettings';
 import { isSameChatSource } from './chatSources';
 import { isValidChannelId, normalizeChannelId } from './parseChatSourceInput';
-import { ChatSource, isPlatform } from './types';
+import { ChatPaneSettings, ChatSource, isPlatform } from './types';
 
 type ChatSourceIdentity = Pick<ChatSource, 'platform' | 'channelId'>;
+
+export interface ChatPaneQuery {
+  chatSources: ChatSourceIdentity[];
+  settings: ChatPaneSettings;
+}
 
 type QueryValue = string | string[] | undefined;
 
 export const CHAT_PANE_QUERY_KEY = 'p';
+
+const CHAT_PANE_OPTION_SEPARATOR = ';';
 
 function toList(value: QueryValue): string[] {
   return value == null ? [] : Array.isArray(value) ? value : [value];
@@ -22,45 +35,51 @@ function parseChatSourceValue(value: string): ChatSourceIdentity | null {
   return { platform, channelId };
 }
 
-// 한 출처는 한 채팅창에만 속하므로, 앞선 채팅창에 이미 있는 출처는 버린다.
-function dedupeChatPanes(chatPanes: ChatSourceIdentity[][]): ChatSourceIdentity[][] {
+function parseChatSourceValues(values: string[]): ChatSourceIdentity[] {
+  return values.map(parseChatSourceValue).filter((chatSource): chatSource is ChatSourceIdentity => chatSource != null);
+}
+
+function parseChatPaneValue(value: string): ChatPaneQuery {
+  const [sources, ...options] = value.split(CHAT_PANE_OPTION_SEPARATOR);
+  return {
+    chatSources: parseChatSourceValues(sources.split(',')),
+    settings: parseChatPaneSettingsQuery(options),
+  };
+}
+
+function dedupeChatPanes(chatPanes: ChatPaneQuery[]): ChatPaneQuery[] {
   const seen: ChatSourceIdentity[] = [];
-  return chatPanes.map((chatSources) =>
-    chatSources.filter((chatSource) => {
+  return chatPanes.map((chatPane) => ({
+    ...chatPane,
+    chatSources: chatPane.chatSources.filter((chatSource) => {
       if (seen.some((existing) => isSameChatSource(existing, chatSource))) return false;
       seen.push(chatSource);
       return true;
     }),
-  );
+  }));
 }
 
-/**
- * `p=chzzk:a,twitch:b&p=youtube:c`처럼 `p` 하나를 채팅창 하나로 읽는다.
- * `p`가 없으면 이전 형식인 `s=chzzk:a&s=twitch:b`를 채팅창 하나로 읽는다.
- */
-export function parseChatPaneQuery(paneValues: QueryValue): ChatSourceIdentity[][] {
+export function parseChatPaneQuery(paneValues: QueryValue): ChatPaneQuery[] {
   const panes = toList(paneValues);
   const chatPanes =
-    panes.length > 0
-      ? panes.map((pane) =>
-          pane
-            .split(',')
-            .map(parseChatSourceValue)
-            .filter((chatSource): chatSource is ChatSourceIdentity => chatSource != null),
-        )
-      : [[]];
+    panes.length > 0 ? panes.map(parseChatPaneValue) : [{ chatSources: [], settings: DEFAULT_CHAT_PANE_SETTINGS }];
   return dedupeChatPanes(chatPanes);
 }
 
-export function getChatPanesUrl(chatPanes: ChatSourceIdentity[][]): string {
-  if (chatPanes.length <= 1 && chatPanes.every((chatSources) => chatSources.length === 0)) return '/';
+export function getChatPanesUrl(chatPanes: ChatPaneQuery[]): string {
+  if (
+    chatPanes.length <= 1 &&
+    chatPanes.every(({ chatSources, settings }) => chatSources.length === 0 && isDefaultChatPaneSettings(settings))
+  ) {
+    return '/';
+  }
   const query = chatPanes
-    .map(
-      (chatSources) =>
-        `${CHAT_PANE_QUERY_KEY}=${chatSources
-          .map(({ platform, channelId }) => `${platform}:${encodeURIComponent(channelId)}`)
-          .join(',')}`,
-    )
+    .map(({ chatSources, settings }) => {
+      const sources = chatSources
+        .map(({ platform, channelId }) => `${platform}:${encodeURIComponent(channelId)}`)
+        .join(',');
+      return `${CHAT_PANE_QUERY_KEY}=${[sources, ...getChatPaneSettingsQuery(settings)].join(CHAT_PANE_OPTION_SEPARATOR)}`;
+    })
     .join('&');
   return `/?${query}`;
 }

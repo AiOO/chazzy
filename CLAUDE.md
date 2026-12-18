@@ -11,7 +11,7 @@ Chazzy is a real-time chat aggregation overlay for multi-platform streamers. It 
 Open `http://localhost:3000/` for an empty overlay and add channels with the `+` button in the status bar (channel URL or ID). Any number of channels per platform can be open, split across side-by-side chat panes.
 
 URL forms (all handled by `app/page.tsx` unless noted):
-- `/?p=chzzk:<id>,twitch:<name>&p=youtube:<videoId>`: one `p` per chat pane, `<platform>:<id>` entries separated by `,`; an empty pane is `p=`. Platforms are `chzzk`, `twitch`, `afreecatv`, `youtube` (YouTube takes a live **video** ID).
+- `/?p=chzzk:<id>,twitch:<name>&p=youtube:<videoId>`: one `p` per chat pane, `<platform>:<id>` entries separated by `,`; an empty pane is `p=`. Pane settings follow after `;`, e.g. `p=twitch:<name>;hide=platform,image,time,badge` hides the source platform bar, source channel image, timestamp and badges in that pane (only non-default settings are written). Platforms are `chzzk`, `twitch`, `afreecatv`, `youtube` (YouTube takes a live **video** ID).
 - `/?profile=<uid>`: opens a profile saved in localStorage.
 - `/{chzzkId}-{twitchId}-{afreecatvId}-{youtubeVideoId}`: legacy order-based link (`app/[channelId]/page.tsx`), use `-` to omit a platform (e.g. `-twitchUsername--`). Opened as a single pane.
 
@@ -36,7 +36,7 @@ Clients shared across sources are module-level singletons: the YouTube Innertube
 ### Data Model (`app/chat/types.ts`)
 
 - **`ChatSource`** `{ uid, platform, channelId }`: one open channel. `uid` comes from `createUid()` (`app/utils/createUid.ts`) and is kept across reloads via profiles. `channelId` is the Chzzk channel ID, Twitch login, SOOP BJ ID, or YouTube video ID.
-- **`ChatPane`** `{ uid, chatSources }`: one chat column. A source belongs to exactly one pane, and the same platform + channel ID cannot be open twice anywhere (`isSameChatSource` / `appendChatSource` in `app/chat/chatSources.ts`).
+- **`ChatPane`** `{ uid, chatSources, settings }`: one chat column. `settings` (`ChatPaneSettings`: `showSourcePlatform`, `showSourceImage`, `showTimestamp`, `showBadges`) is per pane; defaults, parsing and URL encoding live in `app/chat/chatPaneSettings.ts`. A source belongs to exactly one pane, and the same platform + channel ID cannot be open twice anywhere (`isSameChatSource` / `appendChatSource` in `app/chat/chatSources.ts`).
 - **`Chat`** carries `chatSourceUid`; React keys are `${chatSourceUid}-${uid}` because message ids are only unique per source.
 - **`PaidChat`** (`Chat` + `payAmount`): shared by Chzzk Cheese and YouTube Super Chat.
 - **`ChatSourceInfo`** `{ platform, name, imageUrl }`: reported by each source component and used for the source icon on chat rows. Kept after the source is removed, because its chats stay on screen.
@@ -69,8 +69,8 @@ useMergedList per pane (batching + sorting) → React State → Memoized Compone
 
 **`app/components/Chazzy.tsx`** owns app-level state (`initialChatPanes` and optional `profileUid` props come from the route):
 1. `chatPanes` state (`ChatPane[]`); `chatSources` is the flattened list of all panes
-2. Pane actions: add a source to a pane (ignored if already open in any pane), remove a source, add a pane to the right of another, close a pane together with its sources (not allowed for the last pane)
-3. Profiles: loads them after mount, opens `profileUid`, save / save as / delete, and detects unsaved changes by comparing pane structure (`isSameChatPaneList`)
+2. Pane actions: add a source to a pane (ignored if already open in any pane), remove a source, add a pane to the right of another, close a pane together with its sources (not allowed for the last pane), change a pane's settings
+3. Profiles: loads them after mount, opens `profileUid`, save / save as / delete, and detects unsaved changes by comparing pane structure and settings (`isSameChatPaneList`)
 4. URL sync with `history.replaceState` while no profile is open
 5. `chatSourceInfos` for source icons, and recent channel recording
 6. Renders one `ChatPaneView` per pane
@@ -80,14 +80,14 @@ useMergedList per pane (batching + sorting) → React State → Memoized Compone
 ### Component Structure (`app/components/`)
 
 **Rendering Components** (all memoized for performance):
-- `ChatRow.tsx`: Regular chat messages with source icon, timestamp, badges, nickname and message content
+- `ChatRow.tsx`: Regular chat messages with source icon, timestamp, badges, nickname and message content. The pane settings come in as `showSourcePlatform` / `showSourceImage` / `showTimestamp` / `showBadges` props (also on `CheeseChatRow`)
 - `CheeseChatRow.tsx` / `EmptyCheeseChatRow.tsx`: Paid chat cards with tier-based styling; source icon and timestamp sit next to the nickname in the footer
-- `ChatSourceIcon.tsx`: Square channel image with a platform-colored left border (placeholder when missing)
+- `ChatSourceIcon.tsx`: Square channel image with a platform-colored left border (placeholder when missing). `showPlatform` / `showImage` render only the border bar or only the image; nothing when both are off
 - `Status.tsx`: Channel chip with live ring, category/title, viewer count and a hover remove button
 
 **Status bar and menus** (@floating-ui/react popovers, shifted to stay inside the viewport):
 - `AddChannelButton.tsx`: `+` popover that parses a channel URL or ID (`app/chat/parseChatSourceInput.ts`) and lists recent channels
-- `ChatPaneMenu.tsx`: Per-pane ⋮ menu. Top row has icon-only profile (filled star when saved, outline otherwise), help and contact items; below a divider, add a pane to the right and close this pane
+- `ChatPaneMenu.tsx`: Per-pane ⋮ menu. Top row has icon-only profile (filled star when saved, outline otherwise), help and contact items; below a divider, add a pane to the right and close this pane; below another divider, a pane settings submenu with checkboxes for the chat row elements
 - `ProfileMenu.tsx`: Profile submenu content (save as / save changes / load / delete with a second click / open a new profile), rendered inside the ⋮ menu element so clicks in it are not outside clicks
 
 **Layout** (responsive flex):
@@ -101,7 +101,7 @@ useMergedList per pane (batching + sorting) → React State → Memoized Compone
 All storage is client-side and read after mount (localStorage is unavailable during server rendering). Address changes use `window.history.replaceState(window.history.state, '', url)` to keep Next.js router state, so chat connections are not reloaded.
 
 - **URL** (`app/chat/chatSourceQuery.ts`): `parseChatPaneQuery` reads `p`, normalizes and validates IDs, and drops duplicates across panes keeping the first. `getChatPanesUrl` writes the `p=` form; a single empty pane is `/`.
-- **Profiles** (`app/chat/profiles.ts`): localStorage `chazzy.profiles` as `{ version: 2, profiles: [{ uid, name, chatPanes: [{ chatSources }] }] }`. Source uids are stored too. Saving and deleting reread storage right before writing and change only the target profile, since another tab or OBS source may have written meanwhile. Changes to an open profile are kept only after an explicit save; opening a missing profile or deleting the open one returns to the unsaved state.
+- **Profiles** (`app/chat/profiles.ts`): localStorage `chazzy.profiles` as `{ version: 2, profiles: [{ uid, name, chatPanes: [{ chatSources, settings }] }] }`. Source uids are stored too. `settings` is optional and read with defaults, so it was added without a version bump (a bump would make older deployed code drop every profile); keep new pane fields optional the same way. Saving and deleting reread storage right before writing and change only the target profile, since another tab or OBS source may have written meanwhile. Changes to an open profile are kept only after an explicit save; opening a missing profile or deleting the open one returns to the unsaved state.
 - **Recent channels** (`app/chat/recentChatSources.ts`): localStorage `chazzy.recentChatSources` as `{ version: 1, items }`, newest first, max 10, no duplicates. A source is recorded once its channel name loads, so only existing channels are kept.
 
 ## Key Technical Patterns

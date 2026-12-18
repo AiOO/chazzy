@@ -1,13 +1,29 @@
 import { Fragment, memo } from 'react';
 import urlRegexSafe from 'url-regex-safe';
-import { Chat, ChatSourceInfo } from '../chat/types';
+import { Chat, ChatPaneSettings, ChatSourceInfo } from '../chat/types';
 import clsx from 'clsx';
 import ChatSourceIcon from './ChatSourceIcon';
 
 const newLineRegex = /(\n)/;
 
-function ChatRow(props: Chat & { source?: ChatSourceInfo }) {
-  const { source, time, nickname, badges, color, emojis, message, isItalic, deletionReason } = props;
+type Props = Chat & ChatPaneSettings & { source?: ChatSourceInfo };
+
+function ChatRow(props: Props) {
+  const {
+    source,
+    showSourcePlatform,
+    showSourceImage,
+    showTimestamp,
+    showBadges,
+    time,
+    nickname,
+    badges,
+    color,
+    emojis,
+    message,
+    isItalic,
+    deletionReason,
+  } = props;
   const timestamp = (() => {
     const date = new Date(time);
     return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
@@ -15,9 +31,17 @@ function ChatRow(props: Chat & { source?: ChatSourceInfo }) {
 
   return (
     <div className="break-words font-normal leading-[calc(var(--font-size)*1.5)] text-white [&:not(:first-of-type)]:mt-0.5">
-      {source != null && <ChatSourceIcon className="mr-[6px] mt-[calc(var(--font-size)*0.25)]" {...source} />}
-      <span className="pr-[0.5em] font-thin">{timestamp}</span>
-      {badges.length > 0 &&
+      {(showSourcePlatform || showSourceImage) && source != null && (
+        <ChatSourceIcon
+          className="mr-[6px] mt-[calc(var(--font-size)*0.25)]"
+          {...source}
+          showPlatform={showSourcePlatform}
+          showImage={showSourceImage}
+        />
+      )}
+      {showTimestamp && <span className="pr-[0.5em] font-thin">{timestamp}</span>}
+      {showBadges &&
+        badges.length > 0 &&
         badges.map((src, i) => (
           <img
             key={i}

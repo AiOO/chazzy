@@ -12,9 +12,17 @@ export interface ChatSource {
   channelId: string;
 }
 
+export interface ChatPaneSettings {
+  showSourcePlatform: boolean;
+  showSourceImage: boolean;
+  showTimestamp: boolean;
+  showBadges: boolean;
+}
+
 export interface ChatPane {
   uid: string;
   chatSources: ChatSource[];
+  settings: ChatPaneSettings;
 }
 
 export interface ChatSourceInfo {

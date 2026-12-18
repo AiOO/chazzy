@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import AfreecatvChatSource from '../afreecatv/AfreecatvChatSource';
 import { ChatSourceListRefs, ChatSourceRegistry, ChatSourceRegistryContext } from '../chat/ChatSourceRegistry';
 import { RecentChatSource } from '../chat/recentChatSources';
-import { ChatPane, ChatSource, ChatSourceInfo } from '../chat/types';
+import { ChatPane, ChatPaneSettings, ChatSource, ChatSourceInfo } from '../chat/types';
 import useMergedList from '../chat/useMergedList';
 import ChzzkChatSource from '../chzzk/ChzzkChatSource';
 import TwitchChatSource from '../twitch/TwitchChatSource';
@@ -31,6 +31,7 @@ interface Props {
   profileMenuProps: ProfileMenuProps;
   onAddChatPaneRight: (chatPaneUid: string) => void;
   onClose: (chatPaneUid: string) => void;
+  onChangeSettings: (chatPaneUid: string, settings: ChatPaneSettings) => void;
 }
 
 export default function ChatPaneView(props: Props): ReactElement {
@@ -47,11 +48,17 @@ export default function ChatPaneView(props: Props): ReactElement {
     profileMenuProps,
     onAddChatPaneRight,
     onClose,
+    onChangeSettings,
   } = props;
-  const { uid: chatPaneUid, chatSources } = chatPane;
+  const { uid: chatPaneUid, chatSources, settings } = chatPane;
+  const { showSourcePlatform, showSourceImage, showTimestamp, showBadges } = settings;
 
   const handleAddChatPaneRight = useCallback(() => onAddChatPaneRight(chatPaneUid), [chatPaneUid, onAddChatPaneRight]);
   const handleClose = useCallback(() => onClose(chatPaneUid), [chatPaneUid, onClose]);
+  const handleChangeSettings = useCallback(
+    (nextSettings: ChatPaneSettings) => onChangeSettings(chatPaneUid, nextSettings),
+    [chatPaneUid, onChangeSettings],
+  );
 
   const chatPaneRef = useRef<HTMLDivElement>(null);
   const [isNarrow, setNarrow] = useState<boolean>(false);
@@ -182,6 +189,10 @@ export default function ChatPaneView(props: Props): ReactElement {
                     key={`${chat.chatSourceUid}-${chat.uid}`}
                     {...chat}
                     source={chatSourceInfos[chat.chatSourceUid]}
+                    showSourcePlatform={showSourcePlatform}
+                    showSourceImage={showSourceImage}
+                    showTimestamp={showTimestamp}
+                    showBadges={showBadges}
                   />
                 ),
             )}
@@ -211,6 +222,10 @@ export default function ChatPaneView(props: Props): ReactElement {
                     key={`${paidChat.chatSourceUid}-${paidChat.uid}`}
                     {...paidChat}
                     source={chatSourceInfos[paidChat.chatSourceUid]}
+                    showSourcePlatform={showSourcePlatform}
+                    showSourceImage={showSourceImage}
+                    showTimestamp={showTimestamp}
+                    showBadges={showBadges}
                   />
                 ))
               )}
@@ -250,6 +265,8 @@ export default function ChatPaneView(props: Props): ReactElement {
             profileMenuProps={profileMenuProps}
             onAddChatPaneRight={handleAddChatPaneRight}
             onClose={handleClose}
+            settings={settings}
+            onChangeSettings={handleChangeSettings}
           />
         </div>
       </div>

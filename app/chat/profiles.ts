@@ -1,6 +1,7 @@
+import { isSameChatPaneSettings, parseChatPaneSettings } from './chatPaneSettings';
 import { ChatPane, ChatSource, isPlatform } from './types';
 
-export type ProfileChatPane = Pick<ChatPane, 'chatSources'>;
+export type ProfileChatPane = Pick<ChatPane, 'chatSources' | 'settings'>;
 
 export interface Profile {
   uid: string;
@@ -23,12 +24,11 @@ function isChatSource(value: unknown): value is ChatSource {
 
 function parseChatPane(value: unknown): ProfileChatPane | null {
   if (typeof value !== 'object' || value == null) return null;
-  const { chatSources } = value as Record<string, unknown>;
+  const { chatSources, settings } = value as Record<string, unknown>;
   if (!Array.isArray(chatSources)) return null;
-  return { chatSources: chatSources.filter(isChatSource) };
+  return { chatSources: chatSources.filter(isChatSource), settings: parseChatPaneSettings(settings) };
 }
 
-// 버전 1은 채팅창 구분 없이 chatSources만 저장했으므로 채팅창 하나로 읽는다.
 function parseProfile(value: unknown): Profile | null {
   if (typeof value !== 'object' || value == null) return null;
   const { uid, name, chatPanes } = value as Record<string, unknown>;
@@ -84,7 +84,12 @@ function isSameChatSourceList(a: ChatSource[], b: ChatSource[]): boolean {
 
 export function isSameChatPaneList(a: ProfileChatPane[], b: ProfileChatPane[]): boolean {
   return (
-    a.length === b.length && a.every((chatPane, i) => isSameChatSourceList(chatPane.chatSources, b[i].chatSources))
+    a.length === b.length &&
+    a.every(
+      (chatPane, i) =>
+        isSameChatSourceList(chatPane.chatSources, b[i].chatSources) &&
+        isSameChatPaneSettings(chatPane.settings, b[i].settings),
+    )
   );
 }
 
