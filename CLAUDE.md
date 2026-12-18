@@ -11,7 +11,7 @@ Chazzy is a real-time chat aggregation overlay for multi-platform streamers. It 
 Open `http://localhost:3000/` for an empty overlay and add channels with the `+` button in the status bar (channel URL or ID). Any number of channels per platform can be open, split across side-by-side chat panes.
 
 URL forms (all handled by `app/page.tsx` unless noted):
-- `/?p=chzzk:<id>,twitch:<name>&p=youtube:<videoId>`: one `p` per chat pane, `<platform>:<id>` entries separated by `,`; an empty pane is `p=`. Pane settings follow after `;`, e.g. `p=twitch:<name>;hide=platform,image,time,badge` hides the source platform bar, source channel image, timestamp and badges in that pane (only non-default settings are written). Platforms are `chzzk`, `twitch`, `afreecatv`, `youtube` (YouTube takes a live **video** ID).
+- `/?p=chzzk:<id>,twitch:<name>&p=youtube:<videoId>`: one `p` per chat pane, `<platform>:<id>` entries separated by `,`; an empty pane is `p=`. Pane settings follow after `;`, e.g. `p=twitch:<name>;hide=platform,image,time,badge` hides the source platform bar, source channel image, timestamp and badges in that pane, and `;paid=inline` shows paid chats inside the chat flow (only non-default settings are written). Platforms are `chzzk`, `twitch`, `afreecatv`, `youtube` (YouTube takes a live **video** ID).
 - `/?profile=<uid>`: opens a profile saved in localStorage.
 - `/{chzzkId}-{twitchId}-{afreecatvId}-{youtubeVideoId}`: legacy order-based link (`app/[channelId]/page.tsx`), use `-` to omit a platform (e.g. `-twitchUsername--`). Opened as a single pane.
 
@@ -36,7 +36,7 @@ Clients shared across sources are module-level singletons: the YouTube Innertube
 ### Data Model (`app/chat/types.ts`)
 
 - **`ChatSource`** `{ uid, platform, channelId }`: one open channel. `uid` comes from `createUid()` (`app/utils/createUid.ts`) and is kept across reloads via profiles. `channelId` is the Chzzk channel ID, Twitch login, SOOP BJ ID, or YouTube video ID.
-- **`ChatPane`** `{ uid, chatSources, settings }`: one chat column. `settings` (`ChatPaneSettings`: `showSourcePlatform`, `showSourceImage`, `showTimestamp`, `showBadges`) is per pane; defaults, parsing and URL encoding live in `app/chat/chatPaneSettings.ts`. A source belongs to exactly one pane, and the same platform + channel ID cannot be open twice anywhere (`isSameChatSource` / `appendChatSource` in `app/chat/chatSources.ts`).
+- **`ChatPane`** `{ uid, chatSources, settings }`: one chat column. `settings` (`ChatPaneSettings`: the `ChatRowSettings` flags `showSourcePlatform`, `showSourceImage`, `showTimestamp`, `showBadges`, plus `mergePaidChats`) is per pane; defaults, parsing and URL encoding live in `app/chat/chatPaneSettings.ts`. A source belongs to exactly one pane, and the same platform + channel ID cannot be open twice anywhere (`isSameChatSource` / `appendChatSource` in `app/chat/chatSources.ts`).
 - **`Chat`** carries `chatSourceUid`; React keys are `${chatSourceUid}-${uid}` because message ids are only unique per source.
 - **`PaidChat`** (`Chat` + `payAmount`): shared by Chzzk Cheese and YouTube Super Chat.
 - **`ChatSourceInfo`** `{ platform, name, imageUrl }`: reported by each source component and used for the source icon on chat rows. Kept after the source is removed, because its chats stay on screen.
@@ -63,7 +63,7 @@ useMergedList per pane (batching + sorting) → React State → Memoized Compone
 - Smart batching: exponential backoff when messages are fast (2→4→8→16 per cycle)
 - Releases all pending messages at once when slow (>1s gap)
 - Maintains chronological order by timestamp across platforms
-- Caps at 1000 regular chats, 10 paid chats (per pane)
+- Caps at 1000 regular chats and 1000 paid chats (per pane); the paid chat area shows only the latest 10
 
 ### Main Component Orchestration
 
@@ -87,7 +87,7 @@ useMergedList per pane (batching + sorting) → React State → Memoized Compone
 
 **Status bar and menus** (@floating-ui/react popovers, shifted to stay inside the viewport):
 - `AddChannelButton.tsx`: `+` popover that parses a channel URL or ID (`app/chat/parseChatSourceInput.ts`) and lists recent channels
-- `ChatPaneMenu.tsx`: Per-pane ⋮ menu. Top row has icon-only profile (filled star when saved, outline otherwise), help and contact items; below a divider, add a pane to the right and close this pane; below another divider, a pane settings submenu with checkboxes for the chat row elements
+- `ChatPaneMenu.tsx`: Per-pane ⋮ menu. Top row has icon-only profile (filled star when saved, outline otherwise), help and contact items; below a divider, add a pane to the right and close this pane; below another divider, a pane settings submenu with checkboxes for the chat row elements and for merging paid chats into the chat flow
 - `ProfileMenu.tsx`: Profile submenu content (save as / save changes / load / delete with a second click / open a new profile), rendered inside the ⋮ menu element so clicks in it are not outside clicks
 
 **Layout** (responsive flex):
@@ -128,7 +128,10 @@ Custom proxy endpoints at `aioo.ooo` to bypass CORS restrictions:
 5. **Ref-Based Pending Lists**: Avoids re-renders during accumulation phase
 
 ### Paid Chat System
-Chzzk Cheese and YouTube Super Chat share the `PaidChat` type and are merged per pane. The paid chat area is rendered only when the pane has a Chzzk source.
+Chzzk Cheese and YouTube Super Chat share the `PaidChat` type and are merged per pane. Platforms queue them only in the paid list, never in the regular chat list.
+
+- Default: the paid chat area is rendered only when the pane has a Chzzk source, and shows the latest 10 paid chats from the last 5 minutes. Cards there fade with `paidChatFadeClassName`.
+- `mergePaidChats`: `ChatPaneView` merges the chat and paid lists by time (`mergeByTime`, capped at 1000) and renders paid chats as inline `CheeseChatRow` cards (`isInline`, no fade), and the paid chat area is hidden. Both lists keep accumulating either way, so toggling the setting loses nothing.
 
 Tier-based styling (`tier.0`–`tier.4` theme colors):
 - **tier0**: Gray (0 KRW)
@@ -137,7 +140,6 @@ Tier-based styling (`tier.0`–`tier.4` theme colors):
 - **tier3**: Gold (100,000+ KRW)
 - **tier4**: Red (1,000,000+ KRW)
 
-Paid chats stay in the paid chat area for 5 minutes.
 
 ## Configuration Files
 

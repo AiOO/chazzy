@@ -1,21 +1,23 @@
 import clsx from 'clsx';
 import { Fragment, memo } from 'react';
 import urlRegexSafe from 'url-regex-safe';
-import { ChatPaneSettings, ChatSourceInfo, PaidChat } from '../chat/types';
+import { ChatRowSettings, ChatSourceInfo, PaidChat } from '../chat/types';
 import ChatSourceIcon from './ChatSourceIcon';
 import CheeseIcon from './CheeseIcon';
 import {
   paidChatAmountClassName,
   paidChatCardClassName,
   paidChatContentClassName,
+  paidChatFadeClassName,
   paidChatFooterClassName,
 } from './classNames';
 
-type Props = PaidChat & ChatPaneSettings & { source?: ChatSourceInfo };
+type Props = PaidChat & ChatRowSettings & { source?: ChatSourceInfo; isInline?: boolean };
 
 function CheeseChatRow(props: Props) {
   const {
     source,
+    isInline,
     showSourcePlatform,
     showSourceImage,
     showTimestamp,
@@ -46,7 +48,14 @@ function CheeseChatRow(props: Props) {
   })();
 
   return (
-    <div className={clsx(paidChatCardClassName, 'bg-cheese-gloss', tierClassName)}>
+    <div
+      className={clsx(
+        paidChatCardClassName,
+        'bg-cheese-gloss',
+        tierClassName,
+        isInline ? 'my-1.5' : paidChatFadeClassName,
+      )}
+    >
       <div className={paidChatContentClassName}>
         <span className="font-bold">
           {message.map((part, i) => (

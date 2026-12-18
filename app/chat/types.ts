@@ -12,11 +12,15 @@ export interface ChatSource {
   channelId: string;
 }
 
-export interface ChatPaneSettings {
+export interface ChatRowSettings {
   showSourcePlatform: boolean;
   showSourceImage: boolean;
   showTimestamp: boolean;
   showBadges: boolean;
+}
+
+export interface ChatPaneSettings extends ChatRowSettings {
+  mergePaidChats: boolean;
 }
 
 export interface ChatPane {

@@ -5,12 +5,13 @@ import {
   paidChatAmountClassName,
   paidChatCardClassName,
   paidChatContentClassName,
+  paidChatFadeClassName,
   paidChatFooterClassName,
 } from './classNames';
 
 function EmptyCheeseChatRow() {
   return (
-    <div className={clsx(paidChatCardClassName, 'bg-white/[.125]')}>
+    <div className={clsx(paidChatCardClassName, paidChatFadeClassName, 'bg-white/[.125]')}>
       <div className={paidChatContentClassName}>
         <span className="font-bold">
           <span>치즈 후원이 발생하면 이 곳에 표시됩니다. 🧀</span>

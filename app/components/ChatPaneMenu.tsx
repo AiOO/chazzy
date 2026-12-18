@@ -1,4 +1,4 @@
-import { memo, ReactElement, useCallback, useState } from 'react';
+import { Fragment, memo, ReactElement, useCallback, useState } from 'react';
 import {
   autoUpdate,
   FloatingPortal,
@@ -41,11 +41,20 @@ interface Props {
 
 type Submenu = 'profile' | 'settings';
 
-const settingItems: { key: keyof ChatPaneSettings; label: string }[] = [
-  { key: 'showSourcePlatform', label: '플랫폼 구분선' },
-  { key: 'showSourceImage', label: '채널 이미지' },
-  { key: 'showTimestamp', label: '작성 시각' },
-  { key: 'showBadges', label: '배지 이미지' },
+const settingSections: { title: string; items: { key: keyof ChatPaneSettings; label: string }[] }[] = [
+  {
+    title: '채팅에 표시',
+    items: [
+      { key: 'showSourcePlatform', label: '플랫폼 구분선' },
+      { key: 'showSourceImage', label: '채널 이미지' },
+      { key: 'showTimestamp', label: '작성 시각' },
+      { key: 'showBadges', label: '배지 이미지' },
+    ],
+  },
+  {
+    title: '후원 채팅',
+    items: [{ key: 'mergePaidChats', label: '채팅과 같이 보기' }],
+  },
 ];
 
 function ChatPaneMenu(props: Props): ReactElement {
@@ -199,17 +208,22 @@ function ChatPaneMenu(props: Props): ReactElement {
                 style={settingsMenuStyles}
                 className={clsx(popoverClassName, 'flex w-48 flex-col gap-1 p-2 text-[14px]')}
               >
-                <div className="px-2 pt-1 text-[12px] text-white/60">채팅에 표시</div>
-                {settingItems.map(({ key, label }) => (
-                  <label key={key} className={clsx(menuItemClassName, 'flex cursor-pointer items-center gap-2')}>
-                    <input
-                      type="checkbox"
-                      className="size-4 cursor-pointer accent-white"
-                      checked={settings[key]}
-                      onChange={(e) => onChangeSettings({ ...settings, [key]: e.target.checked })}
-                    />
-                    {label}
-                  </label>
+                {settingSections.map(({ title, items }, i) => (
+                  <Fragment key={title}>
+                    {i > 0 && <div className={dividerClassName} />}
+                    <div className="px-2 pt-1 text-[12px] text-white/60">{title}</div>
+                    {items.map(({ key, label }) => (
+                      <label key={key} className={clsx(menuItemClassName, 'flex cursor-pointer items-center gap-2')}>
+                        <input
+                          type="checkbox"
+                          className="size-4 cursor-pointer accent-white"
+                          checked={settings[key]}
+                          onChange={(e) => onChangeSettings({ ...settings, [key]: e.target.checked })}
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </Fragment>
                 ))}
               </div>
             )}

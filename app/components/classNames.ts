@@ -1,5 +1,7 @@
 export const paidChatCardClassName =
-  'flex flex-col gap-1 rounded-lg text-[calc(var(--font-size)-1px)] text-white opacity-40 shadow-card animate-fadeout';
+  'flex flex-col gap-1 rounded-lg text-[calc(var(--font-size)-1px)] text-white shadow-card';
+
+export const paidChatFadeClassName = 'opacity-40 animate-fadeout';
 
 export const paidChatContentClassName = 'flex-1 px-[10px] pb-1 pt-[10px] leading-[1.25em] [text-shadow:black_0_0_1px]';
 

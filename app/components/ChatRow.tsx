@@ -1,12 +1,12 @@
 import { Fragment, memo } from 'react';
 import urlRegexSafe from 'url-regex-safe';
-import { Chat, ChatPaneSettings, ChatSourceInfo } from '../chat/types';
+import { Chat, ChatRowSettings, ChatSourceInfo } from '../chat/types';
 import clsx from 'clsx';
 import ChatSourceIcon from './ChatSourceIcon';
 
 const newLineRegex = /(\n)/;
 
-type Props = Chat & ChatPaneSettings & { source?: ChatSourceInfo };
+type Props = Chat & ChatRowSettings & { source?: ChatSourceInfo };
 
 function ChatRow(props: Props) {
   const {

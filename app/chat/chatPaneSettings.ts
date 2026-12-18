@@ -1,4 +1,4 @@
-import { ChatPaneSettings } from './types';
+import { ChatPaneSettings, ChatRowSettings } from './types';
 
 type ChatPaneSettingKey = keyof ChatPaneSettings;
 
@@ -7,18 +7,28 @@ export const DEFAULT_CHAT_PANE_SETTINGS: ChatPaneSettings = {
   showSourceImage: true,
   showTimestamp: true,
   showBadges: true,
+  mergePaidChats: false,
 };
 
-const settingKeys: ChatPaneSettingKey[] = ['showSourcePlatform', 'showSourceImage', 'showTimestamp', 'showBadges'];
+const settingKeys: ChatPaneSettingKey[] = [
+  'showSourcePlatform',
+  'showSourceImage',
+  'showTimestamp',
+  'showBadges',
+  'mergePaidChats',
+];
 
-const hiddenQueryNames: Record<ChatPaneSettingKey, string> = {
+const hiddenQueryNames: Record<keyof ChatRowSettings, string> = {
   showSourcePlatform: 'platform',
   showSourceImage: 'image',
   showTimestamp: 'time',
   showBadges: 'badge',
 };
 
+const hideableKeys = Object.keys(hiddenQueryNames) as (keyof ChatRowSettings)[];
+
 const HIDDEN_QUERY_PREFIX = 'hide=';
+const MERGED_PAID_CHATS_QUERY = 'paid=inline';
 
 export function parseChatPaneSettings(value: unknown): ChatPaneSettings {
   if (typeof value !== 'object' || value == null) return DEFAULT_CHAT_PANE_SETTINGS;
@@ -41,13 +51,16 @@ export function parseChatPaneSettingsQuery(options: string[]): ChatPaneSettings 
   const hidden = options
     .filter((option) => option.startsWith(HIDDEN_QUERY_PREFIX))
     .flatMap((option) => option.slice(HIDDEN_QUERY_PREFIX.length).split(','));
-  return settingKeys.reduce<ChatPaneSettings>(
+  return hideableKeys.reduce<ChatPaneSettings>(
     (settings, key) => (hidden.includes(hiddenQueryNames[key]) ? { ...settings, [key]: false } : settings),
-    DEFAULT_CHAT_PANE_SETTINGS,
+    { ...DEFAULT_CHAT_PANE_SETTINGS, mergePaidChats: options.includes(MERGED_PAID_CHATS_QUERY) },
   );
 }
 
 export function getChatPaneSettingsQuery(settings: ChatPaneSettings): string[] {
-  const hidden = settingKeys.filter((key) => !settings[key]).map((key) => hiddenQueryNames[key]);
-  return hidden.length > 0 ? [`${HIDDEN_QUERY_PREFIX}${hidden.join(',')}`] : [];
+  const hidden = hideableKeys.filter((key) => !settings[key]).map((key) => hiddenQueryNames[key]);
+  return [
+    ...(hidden.length > 0 ? [`${HIDDEN_QUERY_PREFIX}${hidden.join(',')}`] : []),
+    ...(settings.mergePaidChats ? [MERGED_PAID_CHATS_QUERY] : []),
+  ];
 }

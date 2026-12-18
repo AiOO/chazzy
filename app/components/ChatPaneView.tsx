@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import AfreecatvChatSource from '../afreecatv/AfreecatvChatSource';
 import { ChatSourceListRefs, ChatSourceRegistry, ChatSourceRegistryContext } from '../chat/ChatSourceRegistry';
 import { RecentChatSource } from '../chat/recentChatSources';
-import { ChatPane, ChatPaneSettings, ChatSource, ChatSourceInfo } from '../chat/types';
+import { Chat, ChatPane, ChatPaneSettings, ChatSource, ChatSourceInfo, PaidChat } from '../chat/types';
 import useMergedList from '../chat/useMergedList';
 import ChzzkChatSource from '../chzzk/ChzzkChatSource';
 import TwitchChatSource from '../twitch/TwitchChatSource';
@@ -34,6 +34,25 @@ interface Props {
   onChangeSettings: (chatPaneUid: string, settings: ChatPaneSettings) => void;
 }
 
+const MAX_CHAT_LENGTH = 1000;
+const MAX_PAID_CHAT_AREA_LENGTH = 10;
+
+function mergeByTime<A extends { time: number }, B extends { time: number }>(a: A[], b: B[]): (A | B)[] {
+  const merged: (A | B)[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    if (j >= b.length || (i < a.length && a[i].time <= b[j].time)) {
+      merged.push(a[i]);
+      i += 1;
+    } else {
+      merged.push(b[j]);
+      j += 1;
+    }
+  }
+  return merged;
+}
+
 export default function ChatPaneView(props: Props): ReactElement {
   const {
     chatPane,
@@ -51,7 +70,7 @@ export default function ChatPaneView(props: Props): ReactElement {
     onChangeSettings,
   } = props;
   const { uid: chatPaneUid, chatSources, settings } = chatPane;
-  const { showSourcePlatform, showSourceImage, showTimestamp, showBadges } = settings;
+  const { showSourcePlatform, showSourceImage, showTimestamp, showBadges, mergePaidChats } = settings;
 
   const handleAddChatPaneRight = useCallback(() => onAddChatPaneRight(chatPaneUid), [chatPaneUid, onAddChatPaneRight]);
   const handleClose = useCallback(() => onClose(chatPaneUid), [chatPaneUid, onClose]);
@@ -109,12 +128,12 @@ export default function ChatPaneView(props: Props): ReactElement {
 
   const { list: chatList, setList: setChatList } = useMergedList({
     pendingListRefs: pendingChatListRefs,
-    maxLength: 1000,
+    maxLength: MAX_CHAT_LENGTH,
   });
 
   const { list: paidChatList } = useMergedList({
     pendingListRefs: pendingPaidChatListRefs,
-    maxLength: 10,
+    maxLength: MAX_CHAT_LENGTH,
   });
 
   const chatSourceRegistry = useMemo<ChatSourceRegistry>(
@@ -157,10 +176,17 @@ export default function ChatPaneView(props: Props): ReactElement {
   }, [paidChatList]);
 
   const arrangedPaidChatList = useMemo(() => {
-    const copied = paidChatList.filter((paidChat) => new Date().getTime() - paidChat.time < 60 * 5 * 1000);
+    const copied = paidChatList
+      .slice(-1 * MAX_PAID_CHAT_AREA_LENGTH)
+      .filter((paidChat) => new Date().getTime() - paidChat.time < 60 * 5 * 1000);
     copied.reverse();
     return copied;
   }, [paidChatList]);
+
+  const displayedChatList = useMemo<(Chat | PaidChat)[]>(
+    () => (mergePaidChats ? mergeByTime(chatList, paidChatList).slice(-1 * MAX_CHAT_LENGTH) : chatList),
+    [mergePaidChats, chatList, paidChatList],
+  );
 
   return (
     <ChatSourceRegistryContext.Provider value={chatSourceRegistry}>
@@ -182,23 +208,33 @@ export default function ChatPaneView(props: Props): ReactElement {
               chatScrollRef.current = ref;
             }}
           >
-            {chatList.map(
-              (chat) =>
-                chat && (
-                  <ChatRow
-                    key={`${chat.chatSourceUid}-${chat.uid}`}
-                    {...chat}
-                    source={chatSourceInfos[chat.chatSourceUid]}
-                    showSourcePlatform={showSourcePlatform}
-                    showSourceImage={showSourceImage}
-                    showTimestamp={showTimestamp}
-                    showBadges={showBadges}
-                  />
-                ),
+            {displayedChatList.map((chat) =>
+              chat == null ? null : 'payAmount' in chat ? (
+                <CheeseChatRow
+                  key={`paid-${chat.chatSourceUid}-${chat.uid}`}
+                  {...chat}
+                  source={chatSourceInfos[chat.chatSourceUid]}
+                  isInline
+                  showSourcePlatform={showSourcePlatform}
+                  showSourceImage={showSourceImage}
+                  showTimestamp={showTimestamp}
+                  showBadges={showBadges}
+                />
+              ) : (
+                <ChatRow
+                  key={`${chat.chatSourceUid}-${chat.uid}`}
+                  {...chat}
+                  source={chatSourceInfos[chat.chatSourceUid]}
+                  showSourcePlatform={showSourcePlatform}
+                  showSourceImage={showSourceImage}
+                  showTimestamp={showTimestamp}
+                  showBadges={showBadges}
+                />
+              ),
             )}
             <div ref={endOfChatScrollRef} />
           </div>
-          {hasChzzkChatSource && (
+          {hasChzzkChatSource && !mergePaidChats && (
             <div
               className={clsx(
                 'flex flex-col gap-2 overflow-y-scroll [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
