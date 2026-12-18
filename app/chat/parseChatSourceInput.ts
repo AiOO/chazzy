@@ -46,7 +46,7 @@ function parseChatSourceUrl(url: URL): ParsedChatSource | { platform: Platform; 
     case 'youtube.com':
       return {
         platform: 'youtube',
-        channelId: segments[0] === 'watch' ? url.searchParams.get('v') ?? undefined : segments[1],
+        channelId: segments[0] === 'watch' ? (url.searchParams.get('v') ?? undefined) : segments[1],
       };
     case 'youtu.be':
       return { platform: 'youtube', channelId: segments[0] };

@@ -24,7 +24,7 @@ function ChzzkChatSource({ chatSource, onRemove }: Props): ReactElement | null {
 
   const { channel } = useChannel(channelId);
   const { liveStatus } = useLiveStatus(channelId);
-  const channelImageUrl = channel != null ? channel.channelImageUrl ?? DEFAULT_CHANNEL_IMAGE_URL : undefined;
+  const channelImageUrl = channel != null ? (channel.channelImageUrl ?? DEFAULT_CHANNEL_IMAGE_URL) : undefined;
 
   const handleClearMessage = useCallback(
     (clearMessage: ClearMessage) => {
