@@ -1,4 +1,4 @@
-import { memo, ReactElement, useCallback } from 'react';
+import { memo, ReactElement, useCallback, useEffect } from 'react';
 import { barDividerClassName } from '@/app/components/classNames';
 import Status from '@/app/components/Status';
 import { useRegisterChatSource, useReportChatSourceInfo } from '@/app/chat/ChatSourceRegistry';
@@ -15,7 +15,13 @@ function YoutubeChatSource({ chatSource, onRemove }: Props): ReactElement | null
   const { uid, channelId: videoId } = chatSource;
   const handleRemove = useCallback(() => onRemove(uid), [onRemove, uid]);
 
-  const { videoInfo } = useVideoInfo(videoId);
+  const { videoInfo, isUnavailable } = useVideoInfo(videoId);
+
+  useEffect(() => {
+    if (isUnavailable) {
+      onRemove(uid);
+    }
+  }, [isUnavailable, onRemove, uid]);
 
   const { pendingChatListRef, pendingPaidChatListRef, viewerCount } = useChatList(uid, videoId);
   useRegisterChatSource(uid, pendingChatListRef, pendingPaidChatListRef);

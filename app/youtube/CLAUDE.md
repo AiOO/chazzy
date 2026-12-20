@@ -6,7 +6,7 @@
 - **Authentication**: No API key required (uses unofficial InnerTube API)
 - **Message Types**: Regular chat, Super Chat, Super Sticker, membership events (text messages, Super Chat `LiveChatPaidMessage` and Super Sticker `LiveChatPaidSticker` are implemented; membership events are not)
 - **Badges**: Custom thumbnails from author badges. The author's profile image (smallest of `author.thumbnails`) goes in `Chat.profileImageUrl`, which chat rows draw before the badges as a fixed square so the row does not shift while it loads; it follows the badge setting. Badges without a custom thumbnail (moderator, verified, owner) are skipped
-- **Live Status**: Video info fetched every 30 seconds via `useVideoInfo.ts`
+- **Live Status**: Video info fetched every 30 seconds via `useVideoInfo.ts`. When `info.basic_info.channel_id` is empty (the live video is gone after the stream ends), `useVideoInfo` reports `isUnavailable` and `YoutubeChatSource` removes its own source
 - **Streaming**: Real-time event-driven connection (no custom reconnection logic)
 - **Viewer Count**: Real-time viewer count via `metadata-update` event from LiveChat
   - Accessed through `livechat.on('metadata-update', (metadata) => metadata.views?.view_count_node?.original_view_count)` (the direct `views.original_view_count` getter is deprecated since v18)

@@ -16,15 +16,21 @@ export default function useLiveChat(
       return;
     }
 
+    let isCancelled = false;
+
     void (async () => {
       const info = await innertube.getInfo(videoId);
-      if (!info.basic_info.is_live) {
+      if (isCancelled || !info.basic_info.is_live) {
         return;
       }
       const liveChat = info.getLiveChat();
       liveChat.start();
       setLiveChat(liveChat);
     })();
+
+    return () => {
+      isCancelled = true;
+    };
   }, [innertube, videoId]);
 
   useEffect(() => {
