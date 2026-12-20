@@ -12,6 +12,7 @@ import {
 import clsx from 'clsx';
 import { ChatPaneSettings } from '@/app/chat/types';
 import AddChatPaneIcon from './AddChatPaneIcon';
+import ClearChatIcon from './ClearChatIcon';
 import ChatPaneSettingsIcon from './ChatPaneSettingsIcon';
 import {
   barDividerClassName,
@@ -35,6 +36,7 @@ interface Props {
   profileMenuProps: ProfileMenuProps;
   onAddChatPaneRight: () => void;
   onClose: () => void;
+  onClearChats: () => void;
   settings: ChatPaneSettings;
   onChangeSettings: (settings: ChatPaneSettings) => void;
 }
@@ -59,7 +61,7 @@ const settingSections: { title: string; items: { key: keyof ChatPaneSettings; la
 ];
 
 function ChatPaneMenu(props: Props): ReactElement {
-  const { canClose, profileMenuProps, settings, onAddChatPaneRight, onClose, onChangeSettings } = props;
+  const { canClose, profileMenuProps, settings, onAddChatPaneRight, onClose, onClearChats, onChangeSettings } = props;
   const { currentProfile, isProfileChanged } = profileMenuProps;
 
   const [isOpened, setOpened] = useState<boolean>(false);
@@ -179,6 +181,17 @@ function ChatPaneMenu(props: Props): ReactElement {
             >
               <AddChatPaneIcon />
               오른쪽에 채팅창 추가
+            </button>
+            <button
+              type="button"
+              className={menuItemClassName}
+              onClick={() => {
+                onClearChats();
+                handleOpenChange(false);
+              }}
+            >
+              <ClearChatIcon />
+              채팅 내용 지우기
             </button>
             {canClose && (
               <button

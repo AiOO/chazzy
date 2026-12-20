@@ -87,7 +87,7 @@ useMergedList per pane (batching + sorting) → React State → Memoized Compone
 
 **Status bar and menus** (@floating-ui/react popovers, shifted to stay inside the viewport):
 - `AddChannelButton.tsx`: `+` popover that parses a channel URL or ID (`app/chat/parseChatSourceInput.ts`) and lists recent channels
-- `ChatPaneMenu.tsx`: Per-pane ⋮ menu. Top row has icon-only profile (filled star when saved, outline otherwise), help and contact items; below a divider, add a pane to the right and close this pane; below another divider, a pane settings submenu with checkboxes for the chat row elements (including deleted chats) and for merging paid chats into the chat flow
+- `ChatPaneMenu.tsx`: Per-pane ⋮ menu. Top row has icon-only profile (filled star when saved, outline otherwise), help and contact items; below a divider, add a pane to the right, clear this pane's chats (shown and pending, regular and paid) and close this pane; below another divider, a pane settings submenu with checkboxes for the chat row elements (including deleted chats) and for merging paid chats into the chat flow
 - `ProfileMenu.tsx`: Profile submenu content (save as / save changes / load / delete with a second click / open a new profile), rendered inside the ⋮ menu element so clicks in it are not outside clicks
 
 **Layout** (responsive flex):

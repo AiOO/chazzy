@@ -132,10 +132,21 @@ export default function ChatPaneView(props: Props): ReactElement {
     maxLength: MAX_CHAT_LENGTH,
   });
 
-  const { list: paidChatList } = useMergedList({
+  const { list: paidChatList, setList: setPaidChatList } = useMergedList({
     pendingListRefs: pendingPaidChatListRefs,
     maxLength: MAX_CHAT_LENGTH,
   });
+
+  const handleClearChats = useCallback(() => {
+    Object.values(chatSourceListRefs).forEach(({ pendingChatListRef, pendingPaidChatListRef }) => {
+      pendingChatListRef.current = [];
+      if (pendingPaidChatListRef != null) {
+        pendingPaidChatListRef.current = [];
+      }
+    });
+    setChatList([]);
+    setPaidChatList([]);
+  }, [chatSourceListRefs, setChatList, setPaidChatList]);
 
   const chatSourceRegistry = useMemo<ChatSourceRegistry>(
     () => ({ register, unregister, setChatList, setChatSourceInfo }),
@@ -304,6 +315,7 @@ export default function ChatPaneView(props: Props): ReactElement {
             profileMenuProps={profileMenuProps}
             onAddChatPaneRight={handleAddChatPaneRight}
             onClose={handleClose}
+            onClearChats={handleClearChats}
             settings={settings}
             onChangeSettings={handleChangeSettings}
           />
