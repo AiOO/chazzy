@@ -39,10 +39,15 @@ function parseChatSourceUrl(url: URL): ParsedChatSource | { platform: Platform; 
     case 'twitch.tv':
       return { platform: 'twitch', channelId: segments[0] === 'popout' ? segments[1] : segments[0] };
     case 'ch.sooplive.co.kr':
+    case 'ch.sooplive.com':
     case 'play.sooplive.co.kr':
+    case 'play.sooplive.com':
     case 'bj.afreecatv.com':
     case 'play.afreecatv.com':
       return { platform: 'afreecatv', channelId: segments[0] };
+    case 'sooplive.co.kr':
+    case 'sooplive.com':
+      return { platform: 'afreecatv', channelId: segments[0] === 'station' ? segments[1] : undefined };
     case 'youtube.com':
       return {
         platform: 'youtube',

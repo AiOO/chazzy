@@ -117,7 +117,7 @@ Auto-reconnection logic with exponential backoff on disconnect.
 ### API Proxying
 Custom proxy endpoints at `aioo.ooo` to bypass CORS restrictions:
 - Chzzk API: `https://api.chzzk.naver.com.proxy.aioo.ooo`
-- AfreecaTV API: `https://live.sooplive.co.kr.proxy.aioo.ooo`
+- AfreecaTV API: `https://live.sooplive.com.proxy.aioo.ooo`
 - YouTube InnerTube API: `https://innertube.proxy.aioo.ooo`
 
 ### Performance Optimizations

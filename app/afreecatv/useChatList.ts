@@ -84,7 +84,7 @@ export default function useChatList(chatSourceUid: string, channel: Channel | un
       ...Object.fromEntries(
         emoticons.map(({ title, pc_img }) => [
           title,
-          `https://static.file.sooplive.co.kr/signature_emoticon/${BJID}/${pc_img}`,
+          `https://static.file.sooplive.com/signature_emoticon/${BJID}/${pc_img}`,
         ]),
       ),
     }),
@@ -243,7 +243,7 @@ export default function useChatList(chatSourceUid: string, channel: Channel | un
         message: [
           {
             type: 'sticker',
-            url: `https://ogq-sticker-global-cdn-z01.sooplive.co.kr/sticker/${stickerId}/${stickerSubId}_80.${stickerExtension}?ver=${stickerVersion}`,
+            url: `https://ogq-sticker-global-cdn-z01.sooplive.com/sticker/${stickerId}/${stickerSubId}_80.${stickerExtension}?ver=${stickerVersion}`,
           },
         ],
         isItalic: false,

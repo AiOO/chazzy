@@ -192,7 +192,7 @@ The `useMergedList` hook optimizes performance:
 
 Uses `aioo.ooo` proxy to bypass CORS:
 - Chzzk: `https://api.chzzk.naver.com.proxy.aioo.ooo`
-- AfreecaTV: `https://live.sooplive.co.kr.proxy.aioo.ooo`
+- AfreecaTV: `https://live.sooplive.com.proxy.aioo.ooo`
 - YouTube InnerTube: `https://innertube.proxy.aioo.ooo`
 
 ## Contributing
