@@ -38,10 +38,11 @@ interface Props {
   recentChatSources: RecentChatSource[];
   onAddChatSource: (chatSource: Omit<ChatSource, 'uid'>) => void;
   onRemoveRecentChatSource: (chatSource: Pick<ChatSource, 'platform' | 'channelId'>) => void;
+  showLabel?: boolean;
 }
 
 function AddChannelButton(props: Props): ReactElement {
-  const { chatSources, recentChatSources, onAddChatSource, onRemoveRecentChatSource } = props;
+  const { chatSources, recentChatSources, onAddChatSource, onRemoveRecentChatSource, showLabel = false } = props;
 
   const [isOpened, setOpened] = useState<boolean>(false);
   const [platform, setPlatform] = useState<Platform>('chzzk');
@@ -87,7 +88,7 @@ function AddChannelButton(props: Props): ReactElement {
   );
 
   return (
-    <div className="flex flex-none">
+    <div className="flex flex-none items-center gap-2">
       <button
         type="button"
         ref={refs.setReference}
@@ -97,6 +98,7 @@ function AddChannelButton(props: Props): ReactElement {
       >
         <PlusIcon />
       </button>
+      {showLabel && <span className="text-[14px] text-white/60">← 눌러서 채널 추가</span>}
       {isOpened && (
         <FloatingPortal>
           <div

@@ -75,7 +75,7 @@ useMergedList per pane (batching + sorting) → React State → Memoized Compone
 5. `chatSourceInfos` for source icons, and recent channel recording
 6. Renders one `ChatPaneView` per pane
 
-**`app/components/ChatPaneView.tsx`** renders one pane with its own registry, merged chat and paid chat lists, auto scroll, paid chat area and status bar. The status bar is `[chips…] [+] | [⋮]`, and every pane gets the same layout.
+**`app/components/ChatPaneView.tsx`** renders one pane with its own registry, merged chat and paid chat lists, auto scroll, paid chat area and status bar. The status bar is `[chips…] [+] | [⋮]`, and every pane gets the same layout. A pane with no sources shows a "← 눌러서 채널 추가" label next to `+`.
 
 ### Component Structure (`app/components/`)
 

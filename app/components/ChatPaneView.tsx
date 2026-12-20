@@ -307,6 +307,7 @@ export default function ChatPaneView(props: Props): ReactElement {
               recentChatSources={recentChatSources}
               onAddChatSource={handleAddChatSource}
               onRemoveRecentChatSource={onRemoveRecentChatSource}
+              showLabel={chatSources.length === 0}
             />
           </div>
           <div className={barDividerClassName} />
