@@ -14,7 +14,7 @@ interface StoredRecentChatSources {
 }
 
 const STORAGE_KEY = 'chazzy.recentChatSources';
-const MAX_LENGTH = 10;
+const MAX_LENGTH = 50;
 
 function parseRecentChatSource(value: unknown): RecentChatSource | null {
   if (typeof value !== 'object' || value == null) return null;

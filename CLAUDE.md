@@ -102,7 +102,7 @@ All storage is client-side and read after mount (localStorage is unavailable dur
 
 - **URL** (`app/chat/chatSourceQuery.ts`): `parseChatPaneQuery` reads `p`, normalizes and validates IDs, and drops duplicates across panes keeping the first. `getChatPanesUrl` writes the `p=` form; a single empty pane is `/`.
 - **Profiles** (`app/chat/profiles.ts`): localStorage `chazzy.profiles` as `{ version: 2, profiles: [{ uid, name, chatPanes: [{ chatSources, settings }] }] }`. Source uids are stored too. `settings` is optional and read with defaults, so it was added without a version bump (a bump would make older deployed code drop every profile); keep new pane fields optional the same way. Saving and deleting reread storage right before writing and change only the target profile, since another tab or OBS source may have written meanwhile. Changes to an open profile are kept only after an explicit save; opening a missing profile or deleting the open one returns to the unsaved state.
-- **Recent channels** (`app/chat/recentChatSources.ts`): localStorage `chazzy.recentChatSources` as `{ version: 1, items }`, newest first, max 10, no duplicates. A source is recorded once its channel name loads, so only existing channels are kept.
+- **Recent channels** (`app/chat/recentChatSources.ts`): localStorage `chazzy.recentChatSources` as `{ version: 1, items }`, newest first, max 50, no duplicates. The `+` popover lists them in a scroll area about 10 rows high. A source is recorded once its channel name loads, so only existing channels are kept.
 
 ## Key Technical Patterns
 
