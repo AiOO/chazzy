@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import AfreecatvChatSource from '../afreecatv/AfreecatvChatSource';
 import { ChatSourceListRefs, ChatSourceRegistry, ChatSourceRegistryContext } from '../chat/ChatSourceRegistry';
 import { RecentChatSource } from '../chat/recentChatSources';
-import { Chat, ChatPane, ChatPaneSettings, ChatSource, ChatSourceInfo, PaidChat } from '../chat/types';
+import { Chat, ChatPane, ChatPaneSettings, ChatSource, ChatSourceInfo, PaidChat, Platform } from '../chat/types';
 import useMergedList from '../chat/useMergedList';
 import ChzzkChatSource from '../chzzk/ChzzkChatSource';
 import TwitchChatSource from '../twitch/TwitchChatSource';
@@ -17,6 +17,7 @@ import EmptyCheeseChatRow from './EmptyCheeseChatRow';
 import { barDividerClassName } from './classNames';
 
 const NARROW_CHAT_PANE_WIDTH = 800;
+const PAID_CHAT_PLATFORMS: Platform[] = ['chzzk', 'youtube', 'afreecatv'];
 
 interface Props {
   chatPane: ChatPane;
@@ -146,7 +147,7 @@ export default function ChatPaneView(props: Props): ReactElement {
     [chatPaneUid, onAddChatSource],
   );
 
-  const hasChzzkChatSource = chatSources.some(({ platform }) => platform === 'chzzk');
+  const hasPaidChatSource = chatSources.some(({ platform }) => PAID_CHAT_PLATFORMS.includes(platform));
 
   useEffect(() => {
     if (isChatAutoScrollEnabledRef.current && endOfChatScrollRef.current != null) {
@@ -235,7 +236,7 @@ export default function ChatPaneView(props: Props): ReactElement {
             )}
             <div ref={endOfChatScrollRef} />
           </div>
-          {hasChzzkChatSource && !mergePaidChats && (
+          {hasPaidChatSource && !mergePaidChats && (
             <div
               className={clsx(
                 'flex flex-col gap-2 overflow-y-scroll [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
@@ -259,6 +260,7 @@ export default function ChatPaneView(props: Props): ReactElement {
                     key={`${paidChat.chatSourceUid}-${paidChat.uid}`}
                     {...paidChat}
                     source={chatSourceInfos[paidChat.chatSourceUid]}
+                    isSourceInCard={!isNarrow}
                     showSourcePlatform={showSourcePlatform}
                     showSourceImage={showSourceImage}
                     showTimestamp={showTimestamp}

@@ -9,7 +9,7 @@ Multi-platform streaming chat overlay that aggregates real-time chat from Chzzk 
 - **Profiles**: Save the pane layout as a named profile in the browser and reopen it by URL; unsaved layouts are kept in the URL
 - **Recent Channels**: Re-add recently opened channels from the add channel popover
 - **Real-Time Updates**: Low-latency chat with WebSocket/SSE and smart batching
-- **Paid Chat Highlighting**: Special display for donations (Chzzk Cheese, YouTube Super Chat, Twitch Bits)
+- **Paid Chat Highlighting**: Special display for donations (Chzzk Cheese, YouTube Super Chat/Stickers, SOOP 별풍선)
 - **Platform Badges**: Shows subscription tiers, moderator status, and achievements
 - **Real-Time Viewer Count**: Live viewer count updates for all platforms
 - **Responsive Design**: Optimized for OBS Browser Source and mobile viewing
@@ -21,7 +21,7 @@ Multi-platform streaming chat overlay that aggregates real-time chat from Chzzk 
 |----------|----------|----------|
 | **Chzzk** (치지직) | JSON over WebSocket | Cheese donations, subscription badges, emoji parsing |
 | **Twitch** | IRC over WebSocket | Bits, global/broadcaster badges, emote positioning |
-| **AfreecaTV/Soop** (숲) | Binary WebSocket | Stickers, fan club badges, manager status |
+| **AfreecaTV/Soop** (숲) | Binary WebSocket | 별풍선 donations, stickers, fan club badges, manager status |
 | **YouTube** | InnerTube API (SSE) | Super Chat/Stickers, membership badges, real-time viewer count |
 
 ## Quick Start
@@ -165,7 +165,7 @@ The `useMergedList` hook optimizes performance:
 ### Chzzk (치지직)
 - WebSocket: `wss://kr-ss1.chat.naver.com/chat`
 - Requires access token from Chzzk API
-- Cheese tiers: 0 (gray), 1 (purple), 2 (green), 3 (gold), 4 (red)
+- Cheese tiers: 0 (gray), 1 (purple), 2 (teal), 3 (gold), 4 (red)
 - Live status polling every 30 seconds
 
 ### Twitch

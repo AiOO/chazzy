@@ -206,6 +206,7 @@ export default function useChatList(
               .map(({ chat, payAmount }) => ({
                 ...chat,
                 payAmount,
+                cardTheme: 'chzzk',
               }));
 
             pendingPaidChatListRef.current = [...pendingPaidChatListRef.current, ...cheeseChatList].slice(

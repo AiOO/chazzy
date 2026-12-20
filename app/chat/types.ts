@@ -59,6 +59,7 @@ export interface Chat {
   time: number;
   userId: string;
   nickname: string;
+  profileImageUrl?: string;
   badges: string[];
   color: string;
   emojis: Record<string, string>;
@@ -69,6 +70,9 @@ export interface Chat {
 
 export interface PaidChat extends Chat {
   payAmount: number;
+  payAmountText?: string;
+  cardTheme?: 'chzzk' | 'soop' | 'youtube';
+  cardColor?: { background: string; text: string };
 }
 
 interface ClearByChzzkMessageMethod {

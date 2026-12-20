@@ -19,8 +19,8 @@ function AfreecatvChatSource({ chatSource, onRemove }: Props): ReactElement | nu
   const { station } = useStation(channelId);
   const { channel } = useChannel(channelId, station?.broad != null ? `${station?.broad.broad_no}` : undefined);
 
-  const { pendingChatListRef } = useChatList(uid, channel);
-  useRegisterChatSource(uid, pendingChatListRef);
+  const { pendingChatListRef, pendingPaidChatListRef } = useChatList(uid, channel);
+  useRegisterChatSource(uid, pendingChatListRef, pendingPaidChatListRef);
   useReportChatSourceInfo(uid, 'afreecatv', station?.station.user_nick, station?.profile_image);
 
   if (station == null) {

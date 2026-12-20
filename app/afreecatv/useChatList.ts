@@ -1,11 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Chat, MessagePart, TextMessagePart } from '../chat/types';
+import { Chat, MessagePart, PaidChat, TextMessagePart } from '../chat/types';
 import { emojis as defaultEmojis, nicknameColors } from './constants';
 import parseMessage from './parser/parseMessage';
 import { Channel } from './types';
 import useEmoticons from './useEmoticons';
 
 const INTERNAL_MAX_LENGTH = 10000;
+
+const donationPackets: Record<
+  string,
+  { label: string; userIdIndex: number; nicknameIndex: number; countIndex: number; wonPerCount: number }
+> = {
+  '0018': { label: '별풍선', userIdIndex: 2, nicknameIndex: 3, countIndex: 4, wonPerCount: 100 },
+  '0087': { label: '애드벌룬', userIdIndex: 3, nicknameIndex: 4, countIndex: 10, wonPerCount: 1 },
+  '0105': { label: '영상풍선', userIdIndex: 3, nicknameIndex: 4, countIndex: 5, wonPerCount: 100 },
+};
+
+function getNicknameColor(userId: string): string {
+  return nicknameColors[
+    userId
+      .split('')
+      .map((c) => c.charCodeAt(0))
+      .reduce((a, b) => a + b, 0) % nicknameColors.length
+  ];
+}
 
 function splitWithSpace(message: string): TextMessagePart[] {
   return message
@@ -41,6 +59,7 @@ export default function useChatList(chatSourceUid: string, channel: Channel | un
   const isRefreshingRef = useRef<boolean>(false);
   const isUnloadingRef = useRef<boolean>(false);
   const pendingChatListRef = useRef<Chat[]>([]);
+  const pendingPaidChatListRef = useRef<PaidChat[]>([]);
   const [webSocketBuster, setWebSocketBuster] = useState<number>(0);
 
   const webSocketUrl = useMemo(() => {
@@ -140,6 +159,29 @@ export default function useChatList(chatSourceUid: string, channel: Channel | un
       };
     },
     [PCON_OBJECT, emojis, chatSourceUid, parseFlag],
+  );
+
+  const convertDonationChat = useCallback(
+    (afreecatvMessage: string[], packet: (typeof donationPackets)[string]): PaidChat => {
+      const userId = afreecatvMessage[packet.userIdIndex] ?? '';
+      const count = parseInt(afreecatvMessage[packet.countIndex]) || 0;
+      const time = new Date().getTime();
+      return {
+        uid: `${userId}-${time}-donation`,
+        chatSourceUid,
+        time,
+        userId,
+        nickname: afreecatvMessage[packet.nicknameIndex] ?? '',
+        badges: [],
+        color: getNicknameColor(userId),
+        emojis: {},
+        message: [],
+        payAmount: count * packet.wonPerCount,
+        payAmountText: `${packet.label} ${count.toLocaleString('ko-KR')}개`,
+        cardTheme: 'soop',
+      };
+    },
+    [chatSourceUid],
   );
 
   const convertStickerChat = useCallback(
@@ -256,7 +298,6 @@ export default function useChatList(chatSourceUid: string, channel: Channel | un
 
     ws.onopen = () => {
       ws.send(new TextEncoder().encode('\u001b\t000100000600\f\f\f16\f'));
-      setTimeout(() => ws.send(handshake), 100);
       isRefreshingRef.current = false;
     };
 
@@ -270,7 +311,17 @@ export default function useChatList(chatSourceUid: string, channel: Channel | un
       const data = event.data as ArrayBuffer;
 
       const parsedMessage = parseMessage(data);
-      if (parsedMessage[0].startsWith('0005')) {
+      if (parsedMessage[0].startsWith('0001')) {
+        ws.send(handshake);
+        return;
+      }
+      const donationPacket = donationPackets[parsedMessage[0].substring(0, 4)];
+      if (donationPacket != null) {
+        pendingPaidChatListRef.current = [
+          ...pendingPaidChatListRef.current,
+          convertDonationChat(parsedMessage, donationPacket),
+        ].slice(-1 * INTERNAL_MAX_LENGTH);
+      } else if (parsedMessage[0].startsWith('0005')) {
         pendingChatListRef.current = [...pendingChatListRef.current, convertChat(parsedMessage)].slice(
           -1 * INTERNAL_MAX_LENGTH,
         );
@@ -288,7 +339,7 @@ export default function useChatList(chatSourceUid: string, channel: Channel | un
       worker.terminate();
       ws.close();
     };
-  }, [webSocketUrl, handshake, convertChat, convertStickerChat]);
+  }, [webSocketUrl, handshake, convertChat, convertStickerChat, convertDonationChat]);
 
   useEffect(() => {
     isRefreshingRef.current = true;
@@ -301,5 +352,5 @@ export default function useChatList(chatSourceUid: string, channel: Channel | un
     };
   }, []);
 
-  return { pendingChatListRef };
+  return { pendingChatListRef, pendingPaidChatListRef };
 }

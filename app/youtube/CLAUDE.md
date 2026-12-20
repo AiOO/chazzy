@@ -4,8 +4,8 @@
 - **Library**: `youtubei.js` (v18+) - JavaScript client for YouTube's private InnerTube API
 - **API Proxy**: Custom proxy at `innertube.proxy.aioo.ooo` to bypass CORS restrictions
 - **Authentication**: No API key required (uses unofficial InnerTube API)
-- **Message Types**: Regular chat, Super Chat, Super Sticker, membership events (currently only text messages implemented)
-- **Badges**: Custom thumbnails from author badges via InnerTube API
+- **Message Types**: Regular chat, Super Chat, Super Sticker, membership events (text messages, Super Chat `LiveChatPaidMessage` and Super Sticker `LiveChatPaidSticker` are implemented; membership events are not)
+- **Badges**: Custom thumbnails from author badges. The author's profile image (smallest of `author.thumbnails`) goes in `Chat.profileImageUrl`, which chat rows draw before the badges as a fixed square so the row does not shift while it loads; it follows the badge setting. Badges without a custom thumbnail (moderator, verified, owner) are skipped
 - **Live Status**: Video info fetched every 30 seconds via `useVideoInfo.ts`
 - **Streaming**: Real-time event-driven connection (no custom reconnection logic)
 - **Viewer Count**: Real-time viewer count via `metadata-update` event from LiveChat
@@ -33,4 +33,4 @@
 - Emoji rendering via `emoji_id` and image URLs from message runs
 - Color assignment based on author ID hash (deterministic coloring)
 - Cleanup on unmount: `liveChat.stop()` and event listener removal
-- Only `LiveChatTextMessage` type is currently processed
+- `LiveChatTextMessage`, `LiveChatPaidMessage` and `LiveChatPaidSticker` are processed

@@ -38,7 +38,7 @@ Clients shared across sources are module-level singletons: the YouTube Innertube
 - **`ChatSource`** `{ uid, platform, channelId }`: one open channel. `uid` comes from `createUid()` (`app/utils/createUid.ts`) and is kept across reloads via profiles. `channelId` is the Chzzk channel ID, Twitch login, SOOP BJ ID, or YouTube video ID.
 - **`ChatPane`** `{ uid, chatSources, settings }`: one chat column. `settings` (`ChatPaneSettings`: the `ChatRowSettings` flags `showSourcePlatform`, `showSourceImage`, `showTimestamp`, `showBadges`, plus `mergePaidChats` and `showDeletedChats`) is per pane; defaults, parsing and URL encoding live in `app/chat/chatPaneSettings.ts`. A source belongs to exactly one pane, and the same platform + channel ID cannot be open twice anywhere (`isSameChatSource` / `appendChatSource` in `app/chat/chatSources.ts`).
 - **`Chat`** carries `chatSourceUid`; React keys are `${chatSourceUid}-${uid}` because message ids are only unique per source.
-- **`PaidChat`** (`Chat` + `payAmount`): shared by Chzzk Cheese and YouTube Super Chat.
+- **`PaidChat`** (`Chat` + `payAmount`, optional `payAmountText`): shared by Chzzk Cheese, YouTube Super Chat / Super Sticker and SOOP donations. `payAmount` is in KRW; `cardTheme` (`chzzk`, `soop`, `youtube`) picks the card style, and only `chzzk` cards use the tier colors; `payAmountText`, when set, replaces the cheese icon and amount in the card footer.
 - **`ChatSourceInfo`** `{ platform, name, imageUrl }`: reported by each source component and used for the source icon on chat rows. Kept after the source is removed, because its chats stay on screen.
 - **`ClearMessage`**: deletion requests scoped by `chatSourceUid`.
 
@@ -80,8 +80,8 @@ useMergedList per pane (batching + sorting) → React State → Memoized Compone
 ### Component Structure (`app/components/`)
 
 **Rendering Components** (all memoized for performance):
-- `ChatRow.tsx`: Regular chat messages with source icon, timestamp, badges, nickname and message content. The pane settings come in as `showSourcePlatform` / `showSourceImage` / `showTimestamp` / `showBadges` props (also on `CheeseChatRow`)
-- `CheeseChatRow.tsx` / `EmptyCheeseChatRow.tsx`: Paid chat cards with tier-based styling; source icon and timestamp sit next to the nickname in the footer
+- `ChatRow.tsx`: Regular chat messages with source icon, timestamp, badges, nickname and message content. The source icon and timestamp form a fixed left column, so wrapped lines start after them. The pane settings come in as `showSourcePlatform` / `showSourceImage` / `showTimestamp` / `showBadges` props (also on `CheeseChatRow`)
+- `CheeseChatRow.tsx` / `EmptyCheeseChatRow.tsx`: Paid chat cards with tier-based styling, laid out as a nickname row (with badges), the message, and a footer with the amount, each left out when empty. The source icon and timestamp sit outside the card, top-aligned at the same position as in `ChatRow`, except in a paid chat area beside the chat (`isSourceInCard`, wide panes), where they lead the nickname row
 - `ChatSourceIcon.tsx`: Square channel image with a platform-colored left border (placeholder when missing). `showPlatform` / `showImage` render only the border bar or only the image; nothing when both are off
 - `Status.tsx`: Channel chip with live ring, category/title, viewer count and a hover remove button
 
@@ -128,15 +128,19 @@ Custom proxy endpoints at `aioo.ooo` to bypass CORS restrictions:
 5. **Ref-Based Pending Lists**: Avoids re-renders during accumulation phase
 
 ### Paid Chat System
-Chzzk Cheese and YouTube Super Chat share the `PaidChat` type and are merged per pane. Platforms queue them only in the paid list, never in the regular chat list.
+Chzzk Cheese, YouTube Super Chat / Super Sticker and SOOP donations share the `PaidChat` type and are merged per pane. Platforms queue them only in the paid list, never in the regular chat list.
 
-- Default: the paid chat area is rendered only when the pane has a Chzzk source, and shows the latest 10 paid chats from the last 5 minutes. Cards there fade with `paidChatFadeClassName`.
+- Chzzk: `payAmount` is the Cheese amount, shown with the cheese icon.
+- YouTube: `payAmountText` is `purchase_amount` as YouTube formats it (e.g. `₩10,000`, `$5.00`). `payAmount` is the number for KRW and 0 otherwise. Cards use YouTube's own colors: `cardColor` holds the Super Chat `header_background_color` / `header_text_color` or the Super Sticker `background_color` / `author_name_text_color`, converted from ARGB numbers to `rgba()` and applied as inline style. `cardTheme: 'youtube'` gives a normal-weight nickname and message, and puts the bold amount right after the nickname instead of in a footer. A Super Sticker's message is the sticker image.
+- SOOP: `0018` 별풍선, `0087` 애드벌룬 and `0105` 영상풍선 packets become cards with no message and a `payAmountText` such as `별풍선 10개`. They set `cardTheme: 'soop'`, which draws every SOOP card in `soop-card` (dark navy) with a 1px `soop-accent/10` border and white text regardless of tier, a normal-weight nickname, and the numbers in the amount in `soop-accent`. `payAmount` is the count times 100 KRW (애드벌룬 times 1). The donation's own text arrives as a separate regular chat.
+
+- Default: the paid chat area is rendered when the pane has a Chzzk, YouTube or SOOP source (`PAID_CHAT_PLATFORMS` in `ChatPaneView`), and shows the latest 10 paid chats from the last 5 minutes. Cards there fade with `paidChatFadeClassName`.
 - `mergePaidChats`: `ChatPaneView` merges the chat and paid lists by time (`mergeByTime`, capped at 1000) and renders paid chats as inline `CheeseChatRow` cards (`isInline`, no fade), and the paid chat area is hidden. Both lists keep accumulating either way, so toggling the setting loses nothing.
 
-Tier-based styling (`tier.0`–`tier.4` theme colors):
+Tier-based styling for Chzzk cards only (`tier.0`–`tier.4` theme colors, used as flat card backgrounds with no gradient, shadow or text shadow). Any card without its own style (e.g. a YouTube card whose colors are missing) uses `paidChatDefaultColorClassName`, the empty card's background:
 - **tier0**: Gray (0 KRW)
 - **tier1**: Purple (1 ~ 9,999 KRW)
-- **tier2**: Green (10,000+ KRW)
+- **tier2**: Teal (10,000+ KRW)
 - **tier3**: Gold (100,000+ KRW)
 - **tier4**: Red (1,000,000+ KRW)
 
@@ -163,7 +167,7 @@ NEXT_PUBLIC_TWITCH_ACCESS_TOKEN
 ## Styling Approach
 
 - **Tailwind CSS v3** (`tailwind.config.ts`, `postcss.config.cjs`) with Preflight enabled. v4 is avoided because it needs Chrome 111+ (cascade layers, `@property`, `color-mix()`), and older OBS browser sources run an older Chromium. Runtime CSS-in-JS libraries are avoided for performance.
-- **Theme tokens**: colors `canvas`, `surface`, `danger`, platform colors (`chzzk`, `twitch`, `afreecatv`, `youtube`) and `tier.0`–`tier.4`; spacing `font` (`var(--font-size)`); `cheese-gloss` background; `card` / `bar` / `popover` shadows; `fadeout` animation.
+- **Theme tokens**: colors `canvas`, `surface`, `danger`, platform colors (`chzzk`, `twitch`, `afreecatv`, `youtube`) `tier.0`–`tier.4`, `soop-card` and `soop-accent`; spacing `font` (`var(--font-size)`); `bar` / `popover` shadows; `fadeout` animation.
 - **Global CSS**: `app/globals.css` holds the Pretendard import, Tailwind layers, `--font-size` (`1em`), `html { line-height: normal }` and the page background. There are no component CSS files.
 - **Class rules**:
   - Conditional classes only through `clsx` with static maps. Never build class names by string interpolation (Tailwind cannot see them).

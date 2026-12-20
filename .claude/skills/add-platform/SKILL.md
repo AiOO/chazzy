@@ -23,4 +23,4 @@ description: Add support for a new chat platform to Chazzy (new app/{platform}/ 
    - The source switch in `app/components/ChatPaneView.tsx`
    - `Status.tsx` live ring colors, `ChatSourceIcon.tsx` border class, and the platform color in `tailwind.config.ts` (use static class maps, never interpolated class names)
 9. Add color constants and badge rendering logic
-10. If the platform has paid chats, check the paid chat area condition in `ChatPaneView.tsx` (currently shown only when the pane has a Chzzk source)
+10. If the platform has paid chats, check the paid chat area condition in `ChatPaneView.tsx` (`PAID_CHAT_PLATFORMS`, the platforms whose sources show the paid chat area) and set `payAmount` in KRW, with `payAmountText` when the amount is not Cheese
