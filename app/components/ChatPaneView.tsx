@@ -30,6 +30,7 @@ interface Props {
   onRemoveRecentChatSource: (chatSource: Pick<ChatSource, 'platform' | 'channelId'>) => void;
   canClose: boolean;
   profileMenuProps: ProfileMenuProps;
+  shareUrl: string;
   onAddChatPaneRight: (chatPaneUid: string) => void;
   onClose: (chatPaneUid: string) => void;
   onChangeSettings: (chatPaneUid: string, settings: ChatPaneSettings) => void;
@@ -66,6 +67,7 @@ export default function ChatPaneView(props: Props): ReactElement {
     onRemoveRecentChatSource,
     canClose,
     profileMenuProps,
+    shareUrl,
     onAddChatPaneRight,
     onClose,
     onChangeSettings,
@@ -314,6 +316,7 @@ export default function ChatPaneView(props: Props): ReactElement {
           <ChatPaneMenu
             canClose={canClose}
             profileMenuProps={profileMenuProps}
+            shareUrl={shareUrl}
             onAddChatPaneRight={handleAddChatPaneRight}
             onClose={handleClose}
             onClearChats={handleClearChats}

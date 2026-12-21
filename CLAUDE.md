@@ -87,8 +87,8 @@ useMergedList per pane (batching + sorting) → React State → Memoized Compone
 
 **Status bar and menus** (@floating-ui/react popovers, shifted to stay inside the viewport):
 - `AddChannelButton.tsx`: `+` popover that parses a channel URL or ID (`app/chat/parseChatSourceInput.ts`) and lists recent channels
-- `ChatPaneMenu.tsx`: Per-pane ⋮ menu. Top row has icon-only profile (filled star when saved, outline otherwise), help and contact items; below a divider, add a pane to the right, clear this pane's chats (shown and pending, regular and paid) and close this pane; below another divider, a pane settings submenu with checkboxes for the chat row elements (including deleted chats) and for merging paid chats into the chat flow
-- `ProfileMenu.tsx`: Profile submenu content (save as / save changes / load / delete with a second click / open a new profile), rendered inside the ⋮ menu element so clicks in it are not outside clicks
+- `ChatPaneMenu.tsx`: Per-pane ⋮ menu. Top row has icon-only share (copies the current layout as an absolute `p=` URL, also while a profile is open, and shows a check for 1.5s), help and contact items, directly followed by a profile submenu item (outline star and "구성 저장" when unsaved or changed, filled star and "구성 변경" when saved) and adding a new pane to the right; below a divider, a "이 채팅창 조작" group to clear this pane's chats (shown and pending, regular and paid) and close this pane, followed by a pane settings submenu with checkboxes for the chat row elements (including deleted chats) and for merging paid chats into the chat flow
+- `ProfileMenu.tsx`: Profile submenu content: a name input with a save button (saves a new profile, or the open profile's panes and name, enabled when either changed), load, delete with a second click, and open a new empty profile, rendered inside the ⋮ menu element so clicks in it are not outside clicks
 
 **Layout** (responsive flex):
 - Panes sit side by side with a divider, and stack vertically below 800px viewport width

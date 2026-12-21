@@ -15,7 +15,9 @@ export const paidChatAmountClassName = 'font-extrabold';
 export const cheeseAmountClassName = 'rounded-[13px] bg-black/[.15] px-2 py-1';
 
 export const menuItemClassName =
-  'p-2 text-left leading-[1.5em] text-white no-underline hover:bg-white/[.125] [&>svg]:inline [&>svg]:box-content [&>svg]:h-[1em] [&>svg]:py-[0.25em] [&>svg]:pr-[0.5em] [&>svg]:align-top';
+  'p-2 text-left leading-[1.5em] text-white no-underline hover:bg-white/[.125] [&>svg]:inline [&>svg]:box-content [&>svg]:h-[1em] [&>svg]:w-[1.32em] [&>svg]:shrink-0 [&>svg]:py-[0.25em] [&>svg]:pr-[0.5em] [&>svg]:align-top';
+
+export const menuGroupLabelClassName = 'px-2 pt-1 text-[12px] text-white/60';
 
 export const popoverClassName = 'bg-surface text-white shadow-popover';
 

@@ -1,4 +1,4 @@
-import { Fragment, memo, ReactElement, useCallback, useState } from 'react';
+import { Fragment, memo, ReactElement, useCallback, useEffect, useState } from 'react';
 import {
   autoUpdate,
   FloatingPortal,
@@ -11,13 +11,16 @@ import {
 } from '@floating-ui/react';
 import clsx from 'clsx';
 import { ChatPaneSettings } from '@/app/chat/types';
+import copyText from '@/app/utils/copyText';
 import AddChatPaneIcon from './AddChatPaneIcon';
 import ClearChatIcon from './ClearChatIcon';
 import ChatPaneSettingsIcon from './ChatPaneSettingsIcon';
+import CheckIcon from './CheckIcon';
 import {
   barDividerClassName,
   barIconButtonClassName,
   dividerClassName,
+  menuGroupLabelClassName,
   menuItemClassName,
   popoverClassName,
 } from './classNames';
@@ -26,6 +29,7 @@ import DiscordIcon from './DiscordIcon';
 import HelpIcon from './HelpIcon';
 import MoreIcon from './MoreIcon';
 import ProfileMenu, { ProfileMenuProps } from './ProfileMenu';
+import ShareIcon from './ShareIcon';
 import StarIcon from './StarIcon';
 
 const iconItemClassName =
@@ -34,6 +38,7 @@ const iconItemClassName =
 interface Props {
   canClose: boolean;
   profileMenuProps: ProfileMenuProps;
+  shareUrl: string;
   onAddChatPaneRight: () => void;
   onClose: () => void;
   onClearChats: () => void;
@@ -61,13 +66,33 @@ const settingSections: { title: string; items: { key: keyof ChatPaneSettings; la
 ];
 
 function ChatPaneMenu(props: Props): ReactElement {
-  const { canClose, profileMenuProps, settings, onAddChatPaneRight, onClose, onClearChats, onChangeSettings } = props;
+  const {
+    canClose,
+    profileMenuProps,
+    shareUrl,
+    settings,
+    onAddChatPaneRight,
+    onClose,
+    onClearChats,
+    onChangeSettings,
+  } = props;
   const { currentProfile, isProfileChanged } = profileMenuProps;
 
   const [isOpened, setOpened] = useState<boolean>(false);
   const [openedSubmenu, setOpenedSubmenu] = useState<Submenu | null>(null);
   const isProfileMenuOpened = openedSubmenu === 'profile';
   const isSettingsMenuOpened = openedSubmenu === 'settings';
+  const [isUrlCopied, setUrlCopied] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isUrlCopied) return;
+    const timeout = setTimeout(() => setUrlCopied(false), 1500);
+    return () => clearTimeout(timeout);
+  }, [isUrlCopied]);
+
+  const handleCopyUrl = useCallback(() => {
+    void copyText(new URL(shareUrl, window.location.origin).href).then(setUrlCopied);
+  }, [shareUrl]);
 
   const handleOpenChange = useCallback((open: boolean) => {
     setOpened(open);
@@ -132,13 +157,12 @@ function ChatPaneMenu(props: Props): ReactElement {
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                ref={profileMenuRefs.setReference}
-                className={clsx(iconItemClassName, isProfileMenuOpened && 'bg-white/[.125]')}
-                aria-label={isSaved ? '프로필 (저장됨)' : '프로필 (저장되지 않음)'}
-                title="프로필"
-                onClick={() => toggleSubmenu('profile')}
+                className={iconItemClassName}
+                aria-label={isUrlCopied ? '현재 구성 URL 복사됨' : '현재 구성 URL 복사'}
+                title={isUrlCopied ? '현재 구성 URL 복사됨' : '현재 구성 URL 복사'}
+                onClick={handleCopyUrl}
               >
-                <StarIcon filled={isSaved} />
+                {isUrlCopied ? <CheckIcon /> : <ShareIcon />}
               </button>
               <div className={barDividerClassName} />
               <a
@@ -161,6 +185,16 @@ function ChatPaneMenu(props: Props): ReactElement {
                 <DiscordIcon />
               </a>
             </div>
+            <button
+              type="button"
+              ref={profileMenuRefs.setReference}
+              className={clsx(menuItemClassName, 'flex items-center', isProfileMenuOpened && 'bg-white/[.125]')}
+              onClick={() => toggleSubmenu('profile')}
+            >
+              <StarIcon filled={isSaved} />
+              <span className="flex-1">{isSaved ? '구성 변경' : '구성 저장'}</span>
+              <span className="pl-2 text-white/60">›</span>
+            </button>
             {isProfileMenuOpened && (
               <div
                 ref={profileMenuRefs.setFloating}
@@ -170,7 +204,6 @@ function ChatPaneMenu(props: Props): ReactElement {
                 <ProfileMenu {...profileMenuProps} />
               </div>
             )}
-            <div className={dividerClassName} />
             <button
               type="button"
               className={menuItemClassName}
@@ -179,9 +212,10 @@ function ChatPaneMenu(props: Props): ReactElement {
                 handleOpenChange(false);
               }}
             >
-              <AddChatPaneIcon />
-              오른쪽에 채팅창 추가
+              <AddChatPaneIcon />새 채팅창 추가
             </button>
+            <div className={dividerClassName} />
+            <div className={menuGroupLabelClassName}>이 채팅창 조작</div>
             <button
               type="button"
               className={menuItemClassName}
@@ -202,10 +236,10 @@ function ChatPaneMenu(props: Props): ReactElement {
                   handleOpenChange(false);
                 }}
               >
-                <CloseIcon />이 채팅창 닫기
+                <CloseIcon />
+                채팅창 닫기
               </button>
             )}
-            <div className={dividerClassName} />
             <button
               type="button"
               ref={settingsMenuRefs.setReference}
@@ -225,7 +259,7 @@ function ChatPaneMenu(props: Props): ReactElement {
                 {settingSections.map(({ title, items }, i) => (
                   <Fragment key={title}>
                     {i > 0 && <div className={dividerClassName} />}
-                    <div className="px-2 pt-1 text-[12px] text-white/60">{title}</div>
+                    <div className={menuGroupLabelClassName}>{title}</div>
                     {items.map(({ key, label }) => (
                       <label key={key} className={clsx(menuItemClassName, 'flex cursor-pointer items-center gap-2')}>
                         <input

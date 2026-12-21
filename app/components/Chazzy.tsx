@@ -80,10 +80,12 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
     setChatPanes(toChatPanes(profile.chatPanes));
   }, []);
 
+  const shareUrl = useMemo(() => getChatPanesUrl(chatPanes), [chatPanes]);
+
   useEffect(() => {
     if (!isProfileLoaded || currentProfileUid != null) return;
-    replaceUrl(getChatPanesUrl(chatPanes));
-  }, [chatPanes, currentProfileUid, isProfileLoaded]);
+    replaceUrl(shareUrl);
+  }, [shareUrl, currentProfileUid, isProfileLoaded]);
 
   const currentProfile = profiles.find(({ uid }) => uid === currentProfileUid) ?? null;
   const isProfileChanged = currentProfile != null && !isSameChatPaneList(currentProfile.chatPanes, chatPanes);
@@ -99,10 +101,13 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
     [chatPanes],
   );
 
-  const handleSaveProfile = useCallback(() => {
-    if (currentProfile == null) return;
-    setProfiles(saveProfile({ ...currentProfile, chatPanes: toProfileChatPanes(chatPanes) }));
-  }, [chatPanes, currentProfile]);
+  const handleSaveProfile = useCallback(
+    (name: string) => {
+      if (currentProfile == null) return;
+      setProfiles(saveProfile({ ...currentProfile, name, chatPanes: toProfileChatPanes(chatPanes) }));
+    },
+    [chatPanes, currentProfile],
+  );
 
   const handleDeleteProfile = useCallback(
     (uid: string) => {
@@ -232,6 +237,7 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
             onRemoveRecentChatSource={handleRemoveRecentChatSource}
             canClose={chatPanes.length > 1}
             profileMenuProps={profileMenuProps}
+            shareUrl={shareUrl}
             onAddChatPaneRight={handleAddChatPaneRight}
             onClose={handleCloseChatPane}
             onChangeSettings={handleChangeChatPaneSettings}
