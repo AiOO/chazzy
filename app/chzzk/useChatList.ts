@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { captureException, setContext } from '@sentry/nextjs';
-import { Chat, CheeseChat, ClearMessage, MessagePart, TextMessagePart } from '../chat/types';
+import { Chat, PaidChat, ClearMessage, MessagePart, TextMessagePart } from '../chat/types';
 import { nicknameColors } from './constants';
 import { Chat as ChzzkChat, ChatCmd, Extras, Message, MessageTypeCode, Profile } from './types';
 import useAccessToken from '@/app/chzzk/useAccessToken';
+import createUid from '@/app/utils/createUid';
 
 const INTERNAL_MAX_LENGTH = 10000;
 
@@ -17,61 +18,66 @@ function splitWithSpace(message: string): TextMessagePart[] {
 }
 
 export default function useChatList(
+  chatSourceUid: string,
   chatChannelId: string | undefined,
   onClearMessage?: (clearMessage: ClearMessage) => void,
 ) {
   const isUnloadingRef = useRef<boolean>(false);
   const isRefreshingRef = useRef<boolean>(false);
   const pendingChatListRef = useRef<Chat[]>([]);
-  const pendingCheeseChatListRef = useRef<CheeseChat[]>([]);
+  const pendingPaidChatListRef = useRef<PaidChat[]>([]);
   const [webSocketBuster, setWebSocketBuster] = useState<number>(0);
 
   const { accessToken: accessToken } = useAccessToken(chatChannelId);
 
-  const convertChat = useCallback((chzzkChat: ChzzkChat): { chat: Chat; payAmount: number | undefined } => {
-    const profile = (JSON.parse(chzzkChat.profile) ?? {
-      nickname: '익명의 후원자',
-      userIdHash: 'anonymous',
-    }) as Profile;
-    const extras = JSON.parse(chzzkChat.extras) as Extras;
-    const nickname = profile.nickname;
-    const subscriptionBadge = profile.streamingProperty?.subscription?.badge.imageUrl;
-    const badges = [subscriptionBadge, ...(profile.viewerBadges?.map(({ badge }) => badge.imageUrl) ?? [])].filter(
-      (badge) => badge != null,
-    );
-    const color =
-      profile.title?.color ??
-      nicknameColors[
-        `${profile.userIdHash}${chzzkChat.cid}`
-          .split('')
-          .map((c) => c.charCodeAt(0))
-          .reduce((a, b) => a + b, 0) % nicknameColors.length
-      ];
-    const emojis = typeof extras.emojis !== 'string' ? extras.emojis : {};
-    const message = chzzkChat.msg || '';
-    const match = message.match(emojiRegex);
+  const convertChat = useCallback(
+    (chzzkChat: ChzzkChat): { chat: Chat; payAmount: number | undefined } => {
+      const profile = (JSON.parse(chzzkChat.profile) ?? {
+        nickname: '익명의 후원자',
+        userIdHash: 'anonymous',
+      }) as Profile;
+      const extras = JSON.parse(chzzkChat.extras) as Extras;
+      const nickname = profile.nickname;
+      const subscriptionBadge = profile.streamingProperty?.subscription?.badge.imageUrl;
+      const badges = [subscriptionBadge, ...(profile.viewerBadges?.map(({ badge }) => badge.imageUrl) ?? [])].filter(
+        (badge) => badge != null,
+      );
+      const color =
+        profile.title?.color ??
+        nicknameColors[
+          `${profile.userIdHash}${chzzkChat.cid}`
+            .split('')
+            .map((c) => c.charCodeAt(0))
+            .reduce((a, b) => a + b, 0) % nicknameColors.length
+        ];
+      const emojis = typeof extras.emojis !== 'string' ? extras.emojis : {};
+      const message = chzzkChat.msg || '';
+      const match = message.match(emojiRegex);
 
-    return {
-      chat: {
-        uid: Math.random().toString(36).substring(2, 12),
-        time: chzzkChat.msgTime,
-        userId: profile.userIdHash,
-        nickname,
-        badges,
-        color,
-        emojis,
-        message: match
-          ? message
-              .split(emojiRegex)
-              .map((part, i): MessagePart[] =>
-                i % 2 == 0 ? splitWithSpace(part) : [{ type: 'emoji', emojiKey: part }],
-              )
-              .flat()
-          : splitWithSpace(message),
-      },
-      payAmount: extras.payAmount,
-    };
-  }, []);
+      return {
+        chat: {
+          uid: createUid(),
+          chatSourceUid,
+          time: chzzkChat.msgTime,
+          userId: profile.userIdHash,
+          nickname,
+          badges,
+          color,
+          emojis,
+          message: match
+            ? message
+                .split(emojiRegex)
+                .map((part, i): MessagePart[] =>
+                  i % 2 == 0 ? splitWithSpace(part) : [{ type: 'emoji', emojiKey: part }],
+                )
+                .flat()
+            : splitWithSpace(message),
+        },
+        payAmount: extras.payAmount,
+      };
+    },
+    [chatSourceUid],
+  );
 
   const connectChzzk = useCallback(() => {
     if (chatChannelId == null || accessToken == null) {
@@ -195,14 +201,15 @@ export default function useChatList(
 
             pendingChatListRef.current = [...pendingChatListRef.current, ...chatList].slice(-1 * INTERNAL_MAX_LENGTH);
 
-            const cheeseChatList: CheeseChat[] = chats
+            const cheeseChatList: PaidChat[] = chats
               .filter(({ payAmount }) => payAmount != null)
               .map(({ chat, payAmount }) => ({
                 ...chat,
                 payAmount,
+                cardTheme: 'chzzk',
               }));
 
-            pendingCheeseChatListRef.current = [...pendingCheeseChatListRef.current, ...cheeseChatList].slice(
+            pendingPaidChatListRef.current = [...pendingPaidChatListRef.current, ...cheeseChatList].slice(
               -1 * INTERNAL_MAX_LENGTH,
             );
           }
@@ -213,6 +220,7 @@ export default function useChatList(
             () =>
               onClearMessage?.({
                 type: 'message',
+                chatSourceUid,
                 method: {
                   type: 'chzzk',
                   userId: json['bdy'].userId,
@@ -233,7 +241,7 @@ export default function useChatList(
       worker.terminate();
       ws.close();
     };
-  }, [accessToken, chatChannelId, convertChat]);
+  }, [accessToken, chatChannelId, chatSourceUid, convertChat]);
 
   useEffect(() => {
     isRefreshingRef.current = true;
@@ -246,5 +254,5 @@ export default function useChatList(
     };
   }, []);
 
-  return { pendingChatListRef, pendingCheeseChatListRef };
+  return { pendingChatListRef, pendingPaidChatListRef };
 }

@@ -9,7 +9,7 @@ export default function useStation(channelId: string) {
       return;
     }
     const fn = async () => {
-      await fetch(`https://bjapi.afreecatv.com/api/${channelId}/station`)
+      await fetch(`https://chapi.sooplive.com/api/${channelId}/station`)
         .then((response) => response.json() as Promise<StationResponse>)
         .then((data) => {
           setStation(data);

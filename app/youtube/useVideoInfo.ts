@@ -4,6 +4,7 @@ import useInnertube from './useInnertube';
 
 export default function useVideoInfo(videoId: string | undefined) {
   const [videoInfo, setVideoInfo] = useState<VideoInfo | null>(null);
+  const [isUnavailable, setUnavailable] = useState<boolean>(false);
   const thumbnailUrlRef = useRef<string | null>(null);
 
   const { innertube } = useInnertube();
@@ -16,6 +17,10 @@ export default function useVideoInfo(videoId: string | undefined) {
     const fn = async () => {
       const info = await innertube.getInfo(videoId);
       const channelId = info.basic_info.channel_id;
+      if (!channelId) {
+        setUnavailable(true);
+        return;
+      }
       if (thumbnailUrlRef.current == null) {
         const channel = await innertube.getChannel(channelId);
         thumbnailUrlRef.current = channel.metadata.thumbnail[0].url;
@@ -38,8 +43,9 @@ export default function useVideoInfo(videoId: string | undefined) {
   useEffect(() => {
     if (videoId != null) {
       thumbnailUrlRef.current = null;
+      setUnavailable(false);
     }
   }, [videoId]);
 
-  return { videoInfo };
+  return { videoInfo, isUnavailable };
 }

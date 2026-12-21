@@ -12,15 +12,17 @@ export interface VideoInfo {
 
 export interface Image {
   url: string;
+  width?: number;
 }
 
 export interface Badge {
-  custom_thumbnail: Image[];
+  custom_thumbnail?: Image[];
 }
 
 export interface LiveChatTextMessageAuthor {
   id: string;
   name: string;
+  thumbnails?: Image[];
   badges: Badge[];
 }
 
