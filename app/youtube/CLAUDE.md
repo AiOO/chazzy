@@ -2,7 +2,7 @@
 
 - **Protocol**: InnerTube API (unofficial) via direct client-side connection
 - **Library**: `youtubei.js` (v18+) - JavaScript client for YouTube's private InnerTube API
-- **API Proxy**: Custom proxy at `innertube.proxy.aioo.ooo` to bypass CORS restrictions
+- **API Proxy**: Custom proxy at `innertube.proxy2.aioo.ooo` to bypass CORS restrictions
 - **Authentication**: No API key required (uses unofficial InnerTube API)
 - **Message Types**: Regular chat, Super Chat, Super Sticker, membership events (text messages, Super Chat `LiveChatPaidMessage` and Super Sticker `LiveChatPaidSticker` are implemented; membership events are not)
 - **Badges**: Custom thumbnails from author badges. The author's profile image (smallest of `author.thumbnails`) goes in `Chat.profileImageUrl`, which chat rows draw before the badges as a fixed square so the row does not shift while it loads; it follows the badge setting. Badges without a custom thumbnail (moderator, verified, owner) are skipped

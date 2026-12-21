@@ -183,7 +183,7 @@ The `useMergedList` hook optimizes performance:
 ### YouTube
 - Client-side InnerTube API connection via `youtubei.js` library
 - No API key required (bypasses official YouTube Data API quota)
-- Custom proxy at `innertube.proxy.aioo.ooo` to bypass CORS
+- Custom proxy at `innertube.proxy2.aioo.ooo` to bypass CORS
 - Event-driven architecture with `chat-update` and `metadata-update` listeners
 - Real-time viewer count via `metadata-update` events
 - Video metadata polling every 30 seconds
@@ -191,9 +191,9 @@ The `useMergedList` hook optimizes performance:
 ## API Proxying
 
 Uses `aioo.ooo` proxy to bypass CORS:
-- Chzzk: `https://api.chzzk.naver.com.proxy.aioo.ooo`
-- AfreecaTV: `https://live.sooplive.com.proxy.aioo.ooo`
-- YouTube InnerTube: `https://innertube.proxy.aioo.ooo`
+- Chzzk: `https://api.chzzk.naver.com.proxy2.aioo.ooo`
+- AfreecaTV: `https://live.sooplive.com.proxy2.aioo.ooo`
+- YouTube InnerTube: `https://innertube.proxy2.aioo.ooo`
 
 ## Contributing
 

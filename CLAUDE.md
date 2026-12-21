@@ -116,9 +116,9 @@ Auto-reconnection logic with exponential backoff on disconnect.
 
 ### API Proxying
 Custom proxy endpoints at `aioo.ooo` to bypass CORS restrictions:
-- Chzzk API: `https://api.chzzk.naver.com.proxy.aioo.ooo`
-- AfreecaTV API: `https://live.sooplive.com.proxy.aioo.ooo`
-- YouTube InnerTube API: `https://innertube.proxy.aioo.ooo`
+- Chzzk API: `https://api.chzzk.naver.com.proxy2.aioo.ooo`
+- AfreecaTV API: `https://live.sooplive.com.proxy2.aioo.ooo`
+- YouTube InnerTube API: `https://innertube.proxy2.aioo.ooo`
 
 ### Performance Optimizations
 1. **Component Memoization**: All rendering components use `React.memo()`

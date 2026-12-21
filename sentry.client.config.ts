@@ -23,9 +23,9 @@ Sentry.init({
   integrations: [
     new Sentry.Replay({
       networkDetailAllowUrls: [
-        /https:\/\/api.chzzk.naver.com.proxy.aioo.ooo\/polling\/v2\/channels\/[0-9a-f]{32}\/live-status/,
+        /https:\/\/api.chzzk.naver.com.proxy2.aioo.ooo\/polling\/v2\/channels\/[0-9a-f]{32}\/live-status/,
         'https://api.twitch.tv/helix/streams',
-        'https://comm-api.game.naver.com.proxy.aioo.ooo/nng_main/v1/chats/access-token',
+        'https://comm-api.game.naver.com.proxy2.aioo.ooo/nng_main/v1/chats/access-token',
       ],
       // Additional Replay configuration goes in here, for example:
       maskAllText: true,
