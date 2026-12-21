@@ -3,6 +3,7 @@ import urlRegexSafe from 'url-regex-safe';
 import { Chat, ChatRowSettings, ChatSourceInfo } from '../chat/types';
 import clsx from 'clsx';
 import ChatSourceIcon from './ChatSourceIcon';
+import Timestamp from './Timestamp';
 
 const newLineRegex = /(\n)/;
 
@@ -26,10 +27,6 @@ function ChatRow(props: Props) {
     isItalic,
     deletionReason,
   } = props;
-  const timestamp = (() => {
-    const date = new Date(time);
-    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-  })();
 
   return (
     <div className="flex items-start font-normal leading-[calc(var(--font-size)*1.5)] text-white [&:not(:first-of-type)]:mt-0.5">
@@ -41,7 +38,7 @@ function ChatRow(props: Props) {
           showImage={showSourceImage}
         />
       )}
-      {showTimestamp && <span className="flex-none pr-[0.5em] font-thin">{timestamp}</span>}
+      {showTimestamp && <Timestamp time={time} className="flex-none font-thin" />}
       <div className="min-w-0 flex-1 break-words">
         {showBadges && profileImageUrl != null && (
           <img

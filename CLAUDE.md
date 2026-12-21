@@ -82,6 +82,7 @@ useMergedList per pane (batching + sorting) → React State → Memoized Compone
 **Rendering Components** (all memoized for performance):
 - `ChatRow.tsx`: Regular chat messages with source icon, timestamp, badges, nickname and message content. The source icon and timestamp form a fixed left column, so wrapped lines start after them. The pane settings come in as `showSourcePlatform` / `showSourceImage` / `showTimestamp` / `showBadges` props (also on `CheeseChatRow`)
 - `CheeseChatRow.tsx` / `EmptyCheeseChatRow.tsx`: Paid chat cards with tier-based styling, laid out as a nickname row (with badges), the message, and a footer with the amount, each left out when empty. The source icon and timestamp sit outside the card, top-aligned at the same position as in `ChatRow`, except in a paid chat area beside the chat (`isSourceInCard`, wide panes), where they lead the nickname row
+- `Timestamp.tsx`: `HH:MM` chat time in Roboto Mono (`font-mono`) at 0.875em, with the colon narrowed by negative margins. Used by `ChatRow` and `CheeseChatRow`, which pass the weight
 - `ChatSourceIcon.tsx`: Square channel image with a platform-colored left border (placeholder when missing). `showPlatform` / `showImage` render only the border bar or only the image; nothing when both are off
 - `Status.tsx`: Channel chip with live ring, category/title, viewer count and a hover remove button
 

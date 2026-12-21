@@ -24,6 +24,7 @@ const config: Config = {
       },
       fontFamily: {
         sans: ['Pretendard', 'sans-serif'],
+        mono: ['"Roboto Mono"', 'monospace'],
       },
       spacing: {
         font: 'var(--font-size)',

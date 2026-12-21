@@ -3,6 +3,7 @@ import { Fragment, memo } from 'react';
 import urlRegexSafe from 'url-regex-safe';
 import { ChatRowSettings, ChatSourceInfo, PaidChat } from '../chat/types';
 import ChatSourceIcon from './ChatSourceIcon';
+import Timestamp from './Timestamp';
 import CheeseIcon from './CheeseIcon';
 import {
   cheeseAmountClassName,
@@ -44,10 +45,6 @@ function CheeseChatRow(props: Props) {
     cardTheme,
     cardColor,
   } = props;
-  const timestamp = (() => {
-    const date = new Date(time);
-    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-  })();
   const cardColorClassName = (() => {
     if (cardColor != null) {
       return undefined;
@@ -96,7 +93,7 @@ function CheeseChatRow(props: Props) {
               showImage={showSourceImage}
             />
           )}
-          {hasTimestamp && <span className="pr-[0.5em] font-extralight">{timestamp}</span>}
+          {hasTimestamp && <Timestamp time={time} className="font-extralight" />}
           {hasProfileImage && (
             <img
               className="mr-1 mt-[calc(var(--font-size)*0.125)] inline h-font w-font rounded-full object-cover align-top"
@@ -191,7 +188,7 @@ function CheeseChatRow(props: Props) {
           showImage={showSourceImage}
         />
       )}
-      {showTimestamp && <span className="flex-none pr-[0.5em] font-thin">{timestamp}</span>}
+      {showTimestamp && <Timestamp time={time} className="flex-none font-thin" />}
       {card}
     </div>
   );
