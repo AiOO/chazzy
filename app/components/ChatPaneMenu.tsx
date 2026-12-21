@@ -1,6 +1,8 @@
-import { Fragment, memo, ReactElement, useCallback, useEffect, useState } from 'react';
+import { Fragment, memo, ReactElement, useCallback, useEffect, useRef, useState } from 'react';
 import {
+  arrow,
   autoUpdate,
+  FloatingArrow,
   FloatingPortal,
   offset,
   shift,
@@ -8,6 +10,7 @@ import {
   useDismiss,
   useFloating,
   useInteractions,
+  useMergeRefs,
 } from '@floating-ui/react';
 import clsx from 'clsx';
 import { ChatPaneSettings } from '@/app/chat/types';
@@ -39,6 +42,8 @@ interface Props {
   canClose: boolean;
   profileMenuProps: ProfileMenuProps;
   shareUrl: string;
+  showMenuHint: boolean;
+  onDismissMenuHint: () => void;
   onAddChatPaneRight: () => void;
   onClose: () => void;
   onClearChats: () => void;
@@ -70,6 +75,8 @@ function ChatPaneMenu(props: Props): ReactElement {
     canClose,
     profileMenuProps,
     shareUrl,
+    showMenuHint,
+    onDismissMenuHint,
     settings,
     onAddChatPaneRight,
     onClose,
@@ -94,12 +101,17 @@ function ChatPaneMenu(props: Props): ReactElement {
     void copyText(new URL(shareUrl, window.location.origin).href).then(setUrlCopied);
   }, [shareUrl]);
 
-  const handleOpenChange = useCallback((open: boolean) => {
-    setOpened(open);
-    if (!open) {
-      setOpenedSubmenu(null);
-    }
-  }, []);
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      setOpened(open);
+      if (open) {
+        onDismissMenuHint();
+      } else {
+        setOpenedSubmenu(null);
+      }
+    },
+    [onDismissMenuHint],
+  );
 
   const toggleSubmenu = useCallback((submenu: Submenu) => {
     setOpenedSubmenu((prev) => (prev === submenu ? null : submenu));
@@ -113,6 +125,20 @@ function ChatPaneMenu(props: Props): ReactElement {
     middleware: [offset(16), shift({ padding: 8 })],
     transform: false,
   });
+  const menuHintArrowRef = useRef<SVGSVGElement>(null);
+  const isMenuHintOpened = showMenuHint && !isOpened;
+  const {
+    refs: menuHintRefs,
+    floatingStyles: menuHintStyles,
+    context: menuHintContext,
+  } = useFloating({
+    placement: 'top-end',
+    open: isMenuHintOpened,
+    whileElementsMounted: autoUpdate,
+    middleware: [offset(12), shift({ padding: 8 }), arrow({ element: menuHintArrowRef })],
+  });
+  const setMenuButtonRef = useMergeRefs([refs.setReference, menuHintRefs.setReference]);
+
   const click = useClick(context);
   const dismiss = useDismiss(context);
   const { getReferenceProps, getFloatingProps } = useInteractions([click, dismiss]);
@@ -139,13 +165,27 @@ function ChatPaneMenu(props: Props): ReactElement {
     <div className="h-10">
       <button
         type="button"
-        ref={refs.setReference}
+        ref={setMenuButtonRef}
         className={clsx(barIconButtonClassName, isOpened && 'bg-white/[.125]')}
         aria-label="채팅창 메뉴"
         {...getReferenceProps()}
       >
         <MoreIcon />
       </button>
+      {isMenuHintOpened && (
+        <FloatingPortal>
+          <div
+            ref={menuHintRefs.setFloating}
+            style={menuHintStyles}
+            className="cursor-pointer whitespace-nowrap rounded-lg bg-white px-3 py-2 text-[14px] font-bold text-black shadow-popover"
+            role="tooltip"
+            onClick={onDismissMenuHint}
+          >
+            채팅창 구성을 변경하고 저장할 수 있어요.
+            <FloatingArrow ref={menuHintArrowRef} context={menuHintContext} className="fill-white" />
+          </div>
+        </FloatingPortal>
+      )}
       {isOpened && (
         <FloatingPortal>
           <div

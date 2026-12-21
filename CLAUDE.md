@@ -88,6 +88,7 @@ useMergedList per pane (batching + sorting) → React State → Memoized Compone
 **Status bar and menus** (@floating-ui/react popovers, shifted to stay inside the viewport):
 - `AddChannelButton.tsx`: `+` popover that parses a channel URL or ID (`app/chat/parseChatSourceInput.ts`) and lists recent channels
 - `ChatPaneMenu.tsx`: Per-pane ⋮ menu. Top row has icon-only share (copies the current layout as an absolute `p=` URL, also while a profile is open, and shows a check for 1.5s), help and contact items, directly followed by a profile submenu item (outline star and "구성 저장" when unsaved or changed, filled star and "구성 변경" when saved) and adding a new pane to the right; below a divider, a "이 채팅창 조작" group to clear this pane's chats (shown and pending, regular and paid) and close this pane, followed by a pane settings submenu with checkboxes for the chat row elements (including deleted chats) and for merging paid chats into the chat flow
+- Menu hint: the last pane's ⋮ button shows a speech bubble tooltip ("채팅창 구성을 변경하고 저장할 수 있어요.", floating-ui `FloatingArrow`) on load until it has been dismissed once, and on every load that opens with no sources. Opening the menu or clicking the bubble dismisses it for the rest of the page.
 - `ProfileMenu.tsx`: Profile submenu content: a name input with a save button (saves a new profile, or the open profile's panes and name, enabled when either changed), load, delete with a second click, and open a new empty profile, rendered inside the ⋮ menu element so clicks in it are not outside clicks
 
 **Layout** (responsive flex):
@@ -102,6 +103,7 @@ All storage is client-side and read after mount (localStorage is unavailable dur
 
 - **URL** (`app/chat/chatSourceQuery.ts`): `parseChatPaneQuery` reads `p`, normalizes and validates IDs, and drops duplicates across panes keeping the first. `getChatPanesUrl` writes the `p=` form; a single empty pane is `/`.
 - **Profiles** (`app/chat/profiles.ts`): localStorage `chazzy.profiles` as `{ version: 2, profiles: [{ uid, name, chatPanes: [{ chatSources, settings }] }] }`. Source uids are stored too. `settings` is optional and read with defaults, so it was added without a version bump (a bump would make older deployed code drop every profile); keep new pane fields optional the same way. Saving and deleting reread storage right before writing and change only the target profile, since another tab or OBS source may have written meanwhile. Changes to an open profile are kept only after an explicit save; opening a missing profile or deleting the open one returns to the unsaved state.
+- **Menu hint** (`app/chat/menuHint.ts`): localStorage `chazzy.menuHintDismissed` holds the time (`Date.now()`) the hint was last dismissed.
 - **Recent channels** (`app/chat/recentChatSources.ts`): localStorage `chazzy.recentChatSources` as `{ version: 1, items }`, newest first, max 50, no duplicates. The `+` popover lists them in a scroll area about 10 rows high. A source is recorded once its channel name loads, so only existing channels are kept.
 
 ## Key Technical Patterns

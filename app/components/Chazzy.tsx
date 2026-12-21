@@ -19,6 +19,7 @@ import {
   RecentChatSource,
   removeRecentChatSource,
 } from '../chat/recentChatSources';
+import { dismissMenuHint, isMenuHintDismissed } from '../chat/menuHint';
 import { ChatPane, ChatPaneSettings, ChatSource, ChatSourceInfo } from '../chat/types';
 import createUid from '../utils/createUid';
 import ChatPaneView from './ChatPaneView';
@@ -187,6 +188,18 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
     setRecentChatSources(loadRecentChatSources());
   }, []);
 
+  const [isMenuHintVisible, setMenuHintVisible] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isProfileLoaded) return;
+    setMenuHintVisible(chatSources.length === 0 || !isMenuHintDismissed());
+  }, [isProfileLoaded]);
+
+  const handleDismissMenuHint = useCallback(() => {
+    dismissMenuHint();
+    setMenuHintVisible(false);
+  }, []);
+
   useEffect(() => {
     chatSources.forEach(({ uid, platform, channelId }) => {
       const info = chatSourceInfos[uid];
@@ -224,7 +237,7 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
   return (
     <div className="flex h-screen flex-col supports-[height:100dvh]:h-dvh">
       <div className="flex min-h-0 flex-1 flex-row max-[799px]:flex-col">
-        {chatPanes.map((chatPane) => (
+        {chatPanes.map((chatPane, i) => (
           <ChatPaneView
             key={chatPane.uid}
             chatPane={chatPane}
@@ -238,6 +251,8 @@ export default function Chazzy(props: ChazzyProps): ReactElement {
             canClose={chatPanes.length > 1}
             profileMenuProps={profileMenuProps}
             shareUrl={shareUrl}
+            showMenuHint={isMenuHintVisible && i === chatPanes.length - 1}
+            onDismissMenuHint={handleDismissMenuHint}
             onAddChatPaneRight={handleAddChatPaneRight}
             onClose={handleCloseChatPane}
             onChangeSettings={handleChangeChatPaneSettings}
