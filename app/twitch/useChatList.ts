@@ -114,7 +114,7 @@ export default function useChatList(
               if (bitMatch != null) {
                 const bit = parseInt(part.match(bitRegex)[1]);
                 for (const [threshold, emojiKey] of bitEmojis) {
-                  if (bit >= threshold && bit >= bits) {
+                  if (bit >= threshold && bit <= bits) {
                     bits -= bit;
                     return [
                       { type: 'emoji', emojiKey },
